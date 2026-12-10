@@ -1,0 +1,32 @@
+name: Weekly SBOM Vulnerability Scan
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  push:
+    branches: [main, master, development]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "pnpm-lock.yaml"
+      - "yarn.lock"
+  workflow_dispatch:
+
+jobs:
+  upload-sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate CycloneDX SBOM
+        run: npx --yes @cyclonedx/cdxgen -o bom.json
+
+      - name: Upload BOM to Dependency-Track
+        uses: DependencyTrack/gh-upload-sbom@v4
+        with:
+          server-hostname: "deps.lukasolivier.be"
+          api-key: ${{ secrets.DTRACK_API_KEY }}
+          project-name: ${{ github.repository }}
+          project-version: ${{ github.ref_name }}
+          bom-filename: "bom.json"
+          auto-create: true
