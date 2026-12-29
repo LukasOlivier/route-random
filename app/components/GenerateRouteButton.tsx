@@ -2,6 +2,7 @@
 
 import { Send } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { EMPTY_UMAMI_EVENT_DATA } from "../utils/umamiUtils";
 import ActionButton from "./ActionButton";
 
 interface GenerateRouteButtonProps {
@@ -19,7 +20,7 @@ export default function GenerateRouteButton({
   onSubmit,
   className = "",
   umamiEventName = "Generate route",
-  umamiEventData = {},
+  umamiEventData = EMPTY_UMAMI_EVENT_DATA,
 }: GenerateRouteButtonProps) {
   const t = useTranslations("GenerateRouteButton");
 

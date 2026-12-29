@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { EMPTY_UMAMI_EVENT_DATA } from "../utils/umamiUtils";
 import ActionButton from "./ActionButton";
 
 interface AcceptRouteButtonProps {
@@ -17,7 +18,7 @@ export default function AcceptRouteButton({
   disabled = false,
   className = "",
   umamiEventName = "Accept route",
-  umamiEventData = {},
+  umamiEventData = EMPTY_UMAMI_EVENT_DATA,
 }: AcceptRouteButtonProps) {
   const t = useTranslations("AcceptRouteButton");
 

@@ -1,3 +1,6 @@
+// Shared default so components don't create a new object on every render.
+export const EMPTY_UMAMI_EVENT_DATA: Record<string, string> = {};
+
 export function buildUmamiAttributes(
   umamiEventData?: Record<string, string>,
 ): Record<string, string> {

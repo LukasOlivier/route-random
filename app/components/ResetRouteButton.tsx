@@ -2,6 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { EMPTY_UMAMI_EVENT_DATA } from "../utils/umamiUtils";
 import ActionButton from "./ActionButton";
 
 interface ResetRouteButtonProps {
@@ -17,7 +18,7 @@ export default function ResetRouteButton({
   disabled = false,
   className = "",
   umamiEventName = "Reset route",
-  umamiEventData = {},
+  umamiEventData = EMPTY_UMAMI_EVENT_DATA,
 }: ResetRouteButtonProps) {
   const t = useTranslations("ResetRouteButton");
 
