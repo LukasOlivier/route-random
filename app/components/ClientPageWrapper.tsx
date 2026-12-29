@@ -1,19 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Menu, MessageCircleMore, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import SidebarInteractive from "./SidebarInteractive";
 import MobileBottomBar from "./MobileBottomBar";
-import TrackUserLocationButton from "./TrackUserLocationButton";
-import DownloadButton from "./DownloadButton";
-import FloatingButton from "./FloatingButton";
-import FullscreenButton from "./FullscreenButton";
+import FloatingActions from "./FloatingActions";
 import NotificationCenter from "./NotificationCenter";
-import ShareButton from "./ShareButton";
-import LegendButton from "./LegendButton";
 import MapWrapper from "./MapWrapper";
 import FeedbackWidget from "./FeedbackWidget";
+import { useFeedbackPrompt } from "@/app/hooks/useFeedbackPrompt";
 import { useRouteFromUrl } from "@/app/hooks/useRouteFromUrl";
 import { getLastRouteIdFromStorage, useLocationStore } from "@/stores/store";
 import { useRouteFormStore } from "@/stores";
@@ -26,18 +21,12 @@ export default function ClientPageWrapper({
   children,
 }: ClientPageWrapperProps) {
   const t = useTranslations("Page");
-  const feedbackT = useTranslations("Feedback");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [, setResetCount] = useState(0);
-  const [feedbackContext, setFeedbackContext] = useState<
-    "accept" | "no-fit" | "general"
-  >("accept");
+  const feedback = useFeedbackPrompt();
 
   const generatedRoute = useLocationStore((s) => s.generatedRoute);
   const routeId = useLocationStore((s) => s.routeId);
-  const isRouteAccepted = useLocationStore((s) => s.isRouteAccepted);
   const distance = useRouteFormStore((s) => s.distance);
 
   useEffect(() => {
@@ -64,101 +53,32 @@ export default function ClientPageWrapper({
     }
   }, [routeId]);
 
-  useEffect(() => {
-    if (isRouteAccepted && generatedRoute) {
-      setShowFeedback(
-        Math.random() < parseFloat(process.env.FEEDBACK_PROBABILITY || "0.5"),
-      );
-      setFeedbackContext("accept");
-      setResetCount(0);
-    }
-  }, [isRouteAccepted, generatedRoute]);
-
-  useEffect(() => {
-    if (!generatedRoute && isRouteAccepted === false) {
-      setResetCount((prev) => {
-        const newCount = prev + 1;
-        if (newCount >= 3) {
-          setShowFeedback(true);
-          setFeedbackContext("no-fit");
-          return 0;
-        }
-        return newCount;
-      });
-    }
-  }, [generatedRoute, isRouteAccepted]);
-
   const { isLoading: isLoadingRoute } = useRouteFromUrl();
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  const openGeneralFeedback = () => {
-    setFeedbackContext("general");
-    setShowFeedback(true);
-  };
-
   const handleFullscreenToggle = (nextIsFullscreen: boolean) => {
     setIsFullscreen(nextIsFullscreen);
-    setShowFeedback(false);
+    feedback.close();
   };
 
   return (
     <>
       <NotificationCenter offsetForSidebar={!isFullscreen} />
-      <div
-        className={`fixed right-4 z-999999 flex flex-col items-end gap-2 pt-4`}
-      >
-        {!isFullscreen && (
-          <FloatingButton
-            onClick={toggleSidebar}
-            ariaLabel={t("toggleMenu")}
-            hideOnDesktop={true}
-            umamiEvent="Toggle menu"
-            umamiEventData={{ source: "floating-actions" }}
-          >
-            {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
-          </FloatingButton>
-        )}
-        {!isSidebarOpen && !isLoadingRoute && !isFullscreen && (
-          <>
-            <LegendButton />
-            <TrackUserLocationButton />
-            <DownloadButton />
-            <ShareButton />
-            <FloatingButton
-              onClick={openGeneralFeedback}
-              ariaLabel={feedbackT("generalFeedbackButton")}
-              title={feedbackT("generalFeedbackButton")}
-              className="hidden lg:flex"
-              showTextOnDesktop
-              umamiEvent="Open general feedback"
-            >
-              <MessageCircleMore size={20} />
-              {feedbackT("generalFeedbackButton")}
-            </FloatingButton>
-          </>
-        )}
-        {!isSidebarOpen && (
-          <FloatingButton
-            onClick={openGeneralFeedback}
-            ariaLabel={feedbackT("generalFeedbackButton")}
-            hideOnDesktop={true}
-            umamiEvent="Open general feedback"
-          >
-            <MessageCircleMore size={20} />
-          </FloatingButton>
-        )}
-        {!isSidebarOpen && (
-          <FullscreenButton
-            isFullscreen={isFullscreen}
-            onToggle={handleFullscreenToggle}
-          />
-        )}
-      </div>
+      <FloatingActions
+        isSidebarOpen={isSidebarOpen}
+        isFullscreen={isFullscreen}
+        isLoadingRoute={isLoadingRoute}
+        onToggleSidebar={toggleSidebar}
+        onToggleFullscreen={handleFullscreenToggle}
+        onOpenFeedback={feedback.openGeneral}
+      />
       {isSidebarOpen && (
-        <div
+        <button
+          type="button"
+          aria-label={t("toggleMenu")}
           className="fixed inset-0 bg-black/50 z-9999 lg:hidden"
           onClick={toggleSidebar}
           data-umami-event="Close menu overlay"
@@ -191,26 +111,27 @@ export default function ClientPageWrapper({
 
       {!isFullscreen && <MobileBottomBar />}
 
-      {showFeedback && (
+      {feedback.isOpen && (
         <FeedbackWidget
+          key={feedback.context}
           routeId={routeId || undefined}
           generatedDistance={
-            feedbackContext === "no-fit"
+            feedback.context === "no-fit"
               ? distance
                 ? parseFloat(distance) * 1000
                 : undefined
               : generatedRoute?.distance
           }
           requestedDistance={distance ? parseFloat(distance) : undefined}
-          isAcceptFlow={feedbackContext === "accept"}
-          isNoFitFlow={feedbackContext === "no-fit"}
-          isGeneralFeedback={feedbackContext === "general"}
+          isAcceptFlow={feedback.context === "accept"}
+          isNoFitFlow={feedback.context === "no-fit"}
+          isGeneralFeedback={feedback.context === "general"}
           customTitle={
-            feedbackContext === "no-fit"
+            feedback.context === "no-fit"
               ? "It seems like you can't find a fitting route... can we help?"
               : undefined
           }
-          onClose={() => setShowFeedback(false)}
+          onClose={feedback.close}
         />
       )}
     </>
