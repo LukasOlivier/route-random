@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   getRouteRequestValidationError,
   isValidStartLocation,
+  parseRouteRequest,
 } from "../app/utils/routeRequestValidation.ts";
 
 test("validates starting points as latitude/longitude", () => {
@@ -29,7 +30,7 @@ test("rejects malformed or unordered regeneration waypoints", () => {
       regenerate: true,
       waypoints: [[151.2, -33.8]],
     }),
-    /at least two/i,
+    /between 2 and 50/i,
   );
 });
 
@@ -59,4 +60,26 @@ test("requires finite positive distances and recognized patterns", () => {
     }),
     undefined,
   );
+});
+
+test("normalizes requests to longitude-first coordinates", () => {
+  const expected = {
+    request: {
+      kind: "loop",
+      start: [-74, 40.7],
+      distanceKm: 5,
+      pattern: "all",
+    },
+  };
+
+  assert.deepEqual(
+    parseRouteRequest({ startLocation: [40.7, -74], distance: 5 }),
+    expected,
+  );
+  assert.deepEqual(
+    parseRouteRequest({ startLocation: { lat: 40.7, lng: -74 }, distance: 5 }),
+    expected,
+  );
+  assert.ok("error" in parseRouteRequest(null));
+  assert.ok("error" in parseRouteRequest([]));
 });

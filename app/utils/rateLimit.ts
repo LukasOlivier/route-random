@@ -1,5 +1,9 @@
 import { Redis } from "@upstash/redis";
 import { getLogger } from "@/lib/logger";
+import {
+  RateLimitUnavailableError,
+  type RateLimitDecision,
+} from "./rateLimitErrors";
 
 const logger = getLogger("utils.rateLimit");
 
@@ -36,20 +40,6 @@ const redis = new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL!,
   token: process.env.UPSTASH_REDIS_REST_TOKEN!,
 });
-
-export type RateLimitDecision = {
-  allowed: boolean;
-  limit: number;
-  remaining: number;
-  reset: number;
-};
-
-export class RateLimitUnavailableError extends Error {
-  constructor() {
-    super("Route generation rate limit is temporarily unavailable");
-    this.name = "RateLimitUnavailableError";
-  }
-}
 
 export async function checkRouteGenerationRateLimit(
   clientKey: string,

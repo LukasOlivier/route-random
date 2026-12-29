@@ -4,8 +4,9 @@ import {
   generateRectangleRoute,
   generateRoundTripRoute,
   RouteGenerationError,
-  RouteServiceError,
 } from "../app/services/orsService.ts";
+import { RouteServiceError } from "../app/services/orsErrors.ts";
+import { distanceBetweenLonLat } from "../app/utils/routeQuality.ts";
 
 function routeResponse(distance = 1_000) {
   return new Response(
@@ -140,6 +141,102 @@ test("does not return an out-of-tolerance candidate that fails route-quality che
   assert.equal(calls, 5);
 });
 
+test("tries another rectangle when a generated corner is unroutable or unreachable", async () => {
+  const failures = [
+    '{"error":{"code":2010,"message":"Could not find routable point within a radius of 350.0 meters of specified coordinate 2: 0.0 0.1."}}',
+    '{"error":{"code":2009,"message":"Route could not be found - Unable to find a route between points 1 (0.0 0.0) and 2 (0.0 0.1)."}}',
+  ];
+  let calls = 0;
+  const route = await withMockedFetch(
+    async () => {
+      const failure = failures[calls++];
+      return failure
+        ? new Response(failure, { status: 404 })
+        : routeResponse(5_000);
+    },
+    () => generateRectangleRoute(0, 0, 5_000, "test-key"),
+  );
+
+  assert.equal(calls, 3);
+  assert.equal(route.distance, 5_000);
+});
+
+test("tries every direction when only one of them is routable", async () => {
+  const tried = new Set();
+  const route = await withMockedFetch(
+    async (_url, { body }) => {
+      const [start, , corner, opposite] = JSON.parse(body).coordinates;
+      tried.add(`${corner}`);
+      // Only the south-east quadrant is on land.
+      return opposite[0] > start[0] && opposite[1] < start[1]
+        ? routeResponse(5_000)
+        : new Response(
+            '{"error":{"code":2010,"message":"specified coordinate 2: x"}}',
+            { status: 404 },
+          );
+    },
+    () => generateRectangleRoute(0, 0, 5_000, "test-key"),
+  );
+
+  assert.equal(route.distance, 5_000);
+  assert.equal(tried.size, route.generationSummary.attempts.length);
+});
+
+test("keeps the direction when only the distance is off", async () => {
+  const headings = [];
+  await withMockedFetch(
+    async (_url, { body }) => {
+      const [start, , corner] = JSON.parse(body).coordinates;
+      headings.push(
+        [0, 1].map((axis) => Math.sign(corner[axis] - start[axis])).join(),
+      );
+      return routeResponse(headings.length < 3 ? 6_000 : 5_000);
+    },
+    () => generateRectangleRoute(0, 0, 5_000, "test-key"),
+  );
+
+  assert.equal(headings.length, 3);
+  assert.equal(new Set(headings).size, 1);
+});
+
+test("keeps an already found route when ORS starts rate limiting", async () => {
+  let calls = 0;
+  const route = await withMockedFetch(
+    async () =>
+      calls++ === 0
+        ? routeResponse(5_600)
+        : new Response("rate limited", { status: 429 }),
+    () => generateRoundTripRoute(0, 0, 5_000, "test-key"),
+  );
+
+  assert.equal(calls, 2);
+  assert.equal(route.distance, 5_600);
+  assert.equal(route.generationSummary.selectedAttempt.outcome, "fallback");
+});
+
+test("never requests a loop longer than ORS allows", async () => {
+  const perimeters = [];
+  await withMockedFetch(
+    async (_url, { body }) => {
+      const { coordinates } = JSON.parse(body);
+      perimeters.push(
+        coordinates
+          .slice(1)
+          .reduce(
+            (sum, point, index) =>
+              sum + distanceBetweenLonLat(coordinates[index], point),
+            0,
+          ),
+      );
+      return routeResponse(80_000);
+    },
+    () => generateRectangleRoute(0, 0, 120_000, "test-key"),
+  );
+
+  assert.equal(perimeters.length, 6);
+  assert.ok(Math.max(...perimeters) <= 100_000);
+});
+
 test("does not retry quota or rate-limit responses", async () => {
   for (const [status, kind] of [
     [403, "quota"],
@@ -183,7 +280,9 @@ test("does not repeat requests for an unroutable fixed start point", async () =>
     async () => {
       await assert.rejects(
         generateRoundTripRoute(0, 0, 1_000, "test-key"),
-        /No route found/,
+        (error) =>
+          error instanceof RouteServiceError &&
+          error.kind === "invalid-start-location",
       );
     },
   );

@@ -62,28 +62,19 @@ test("uses a bounded seven-and-a-half-percent distance tolerance", () => {
 });
 
 test("rejects open and out-and-back routes", () => {
-  const openRoute = assessRouteQuality(
-    [
-      [0, 0],
-      [0.01, 0],
-    ],
-    1_000,
-  );
-  const nearlyClosedRoute = assessRouteQuality(
-    [
-      [0, 0],
-      [0.001, 0],
-    ],
-    120,
-  );
-  const retracedRoute = assessRouteQuality(
-    [
-      [0, 0],
-      [0.01, 0],
-      [0, 0],
-    ],
-    2_000,
-  );
+  const openRoute = assessRouteQuality([
+    [0, 0],
+    [0.01, 0],
+  ]);
+  const nearlyClosedRoute = assessRouteQuality([
+    [0, 0],
+    [0.001, 0],
+  ]);
+  const retracedRoute = assessRouteQuality([
+    [0, 0],
+    [0.01, 0],
+    [0, 0],
+  ]);
 
   assert.match(openRoute.reason, /return close/i);
   assert.match(nearlyClosedRoute.reason, /return close/i);
@@ -91,33 +82,13 @@ test("rejects open and out-and-back routes", () => {
 });
 
 test("rejects routes concentrated in a narrow corridor", () => {
-  const result = assessRouteQuality(
-    [
-      [0, 0],
-      [0.04, 0],
-      [0.04, 0.0001],
-      [0, 0.0001],
-      [0, 0],
-    ],
-    9_000,
-  );
+  const result = assessRouteQuality([
+    [0, 0],
+    [0.04, 0],
+    [0.04, 0.0001],
+    [0, 0.0001],
+    [0, 0],
+  ]);
 
   assert.match(result.reason, /broad area/i);
-});
-
-test("rejects candidates that miss the requested distance tolerance", () => {
-  const result = assessRouteQuality(
-    [
-      [0, 0],
-      [0.01, 0],
-      [0.01, 0.01],
-      [0, 0.01],
-      [0, 0],
-    ],
-    5_000,
-    7_000,
-    getRouteDistanceTolerance(7_000),
-  );
-
-  assert.match(result.reason, /outside the requested distance range/i);
 });

@@ -6,13 +6,16 @@ const PACE_SPEEDS: Record<Pace, number> = {
   [Pace.CYCLING]: 15,
 };
 
-const ORS_MAX_ROUTE_LENGTH_METERS = 100000;
-const MAX_REQUESTED_ROUND_TRIP_DISTANCE_METERS = Math.floor(
-  ORS_MAX_ROUTE_LENGTH_METERS / 0.82,
-);
+/** Longest route ORS will generate in a single request. */
+export const ORS_MAX_ROUTE_LENGTH_METERS = 100_000;
 
-export const MAX_REQUESTED_ROUND_TRIP_DISTANCE_KM =
-  MAX_REQUESTED_ROUND_TRIP_DISTANCE_METERS / 1000;
+/** Round trips come back longer than requested, so we ask for less up front. */
+export const ROUND_TRIP_INITIAL_FACTOR = 0.82;
+
+/** Whole kilometers, so the limit shown to users is the limit we enforce. */
+export const MAX_REQUESTED_ROUND_TRIP_DISTANCE_KM = Math.floor(
+  ORS_MAX_ROUTE_LENGTH_METERS / ROUND_TRIP_INITIAL_FACTOR / 1000,
+);
 
 export function calculateDistanceFromTime(
   timeMinutes: number,
@@ -25,5 +28,5 @@ export function calculateDistanceFromTime(
 export function isRequestedRoundTripDistanceTooLong(
   distanceKm: number,
 ): boolean {
-  return distanceKm * 1000 > MAX_REQUESTED_ROUND_TRIP_DISTANCE_METERS;
+  return distanceKm > MAX_REQUESTED_ROUND_TRIP_DISTANCE_KM;
 }

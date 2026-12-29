@@ -1,473 +1,230 @@
 import { NextRequest, NextResponse, after } from "next/server";
-import { createHash } from "node:crypto";
+import { RouteServiceError } from "@/app/services/orsErrors";
 import {
-  generateWalkingRoute,
   generateRectangleRoute,
   generateRoundTripRoute,
+  generateWaypointRoute,
   RouteGenerationError,
-  RouteServiceError,
-  type RouteResponse,
-} from "../../services/orsService";
-import {
-  checkRouteGenerationRateLimit,
-  RateLimitUnavailableError,
-  type RateLimitDecision,
-} from "@/app/utils/rateLimit";
+} from "@/app/services/orsService";
+import type { RouteResponse, RouteType } from "@/app/services/orsTypes";
 import { notifyDiscord } from "@/app/utils/discordNotifications";
+import { checkRouteGenerationRateLimit } from "@/app/utils/rateLimit";
+import { RateLimitExceededError } from "@/app/utils/rateLimitErrors";
+import { RequestDeduplicator } from "@/app/utils/requestDeduplicator";
 import {
   MAX_REQUESTED_ROUND_TRIP_DISTANCE_KM,
   isRequestedRoundTripDistanceTooLong,
 } from "@/app/utils/routeCalculations";
-import { type RoutePattern } from "@/app/utils/routePatterns";
-import { distanceBetweenLonLat } from "@/app/utils/routeQuality";
+import type { RoutePattern } from "@/app/utils/routePatterns";
+import { distanceBetweenLonLat, type LonLat } from "@/app/utils/routeQuality";
 import {
-  getRouteRequestValidationError,
-  type RouteGenerationRequestBody,
+  parseRouteRequest,
+  type RouteRequest,
 } from "@/app/utils/routeRequestValidation";
-import { RequestDeduplicator } from "@/app/utils/requestDeduplicator";
 import { saveRouteGenerationRun } from "@/lib/db";
+import { getLogger } from "@/lib/logger";
+import { describeGenerationError, type ErrorResponse } from "./errorResponse";
 
-interface RouteGenerationResult {
-  route: RouteResponse;
-  routeType: "rectangle" | "roundTrip";
-  finalWaypoints?: [number, number][];
-}
+const logger = getLogger("api.generateroute");
 
-class RouteGenerationRateLimitError extends Error {
-  constructor(public readonly decision: RateLimitDecision) {
-    super("Route generation rate limit reached");
-    this.name = "RouteGenerationRateLimitError";
-  }
-}
+const WAYPOINT_CACHE_TTL_MS = 30_000;
+const MAX_CACHED_ROUTES = 100;
+const MIN_REPORTED_START_ADJUSTMENT_METERS = 25;
 
-const GENERATION_CACHE_TTL_MS = 30_000;
-const MAX_CACHED_GENERATIONS = 100;
-const generationDeduplicator = new RequestDeduplicator<RouteGenerationResult>(
-  GENERATION_CACHE_TTL_MS,
-  MAX_CACHED_GENERATIONS,
+// Loops are random, so only a double submit may share a result: asking again
+// has to give a new route. Routing fixed waypoints always gives the same one.
+const loopRequests = new RequestDeduplicator<RouteResponse>(0, 0);
+const waypointRequests = new RequestDeduplicator<RouteResponse>(
+  WAYPOINT_CACHE_TTL_MS,
+  MAX_CACHED_ROUTES,
 );
 
-function getGenerationKey(body: RouteGenerationRequestBody): string {
-  const canonicalRequest = {
-    regenerate: Boolean(body.regenerate),
-    startLocation: body.startLocation,
-    distance: body.distance,
-    waypoints: body.waypoints,
-    pattern: body.pattern ?? "all",
-  };
-
-  return createHash("sha256")
-    .update(JSON.stringify(canonicalRequest))
-    .digest("hex");
+function getClientIp(request: NextRequest): string {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown"
+  );
 }
 
-async function getOrGenerateRoute(
-  key: string,
-  clientIp: string,
-  generate: () => Promise<RouteGenerationResult>,
-): Promise<RouteGenerationResult> {
-  return generationDeduplicator.run(key, async () => {
-    const decision = await checkRouteGenerationRateLimit(clientIp);
-    if (!decision.allowed) {
-      throw new RouteGenerationRateLimitError(decision);
-    }
-
-    return generate();
-  });
+function chooseLoopType(pattern: RoutePattern): "roundTrip" | "rectangle" {
+  if (pattern === "all") {
+    return Math.random() < 0.5 ? "roundTrip" : "rectangle";
+  }
+  return pattern === "rectangle" ? "rectangle" : "roundTrip";
 }
 
-function isRouteGenerationRequestBody(
-  value: unknown,
-): value is RouteGenerationRequestBody {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function generateRoute(
+  request: RouteRequest,
+  routeType: RouteType,
+  apiKey: string,
+): Promise<RouteResponse> {
+  if (request.kind === "waypoints") {
+    return generateWaypointRoute(request.waypoints, apiKey);
+  }
+
+  const [lng, lat] = request.start;
+  const generateLoop =
+    routeType === "rectangle" ? generateRectangleRoute : generateRoundTripRoute;
+  return generateLoop(lat, lng, request.distanceKm * 1000, apiKey);
 }
 
-function reportRouteGenerationFailure(params: {
-  requestBody: unknown;
-  statusCode: number;
-  errorMessage: string;
-}) {
+function saveRun(routeType: RouteType, payload: Record<string, unknown>) {
+  after(() =>
+    saveRouteGenerationRun({ routeType, payload }).catch((error) => {
+      logger.warn({ err: error }, "Failed to persist route generation run");
+    }),
+  );
+}
+
+function reportFailure(
+  requestBody: unknown,
+  statusCode: number,
+  errorMessage: string,
+) {
   after(() =>
     notifyDiscord({
       event: "route_generation_failed",
-      errorMessage: params.errorMessage,
-      statusCode: params.statusCode,
-      requestBody: params.requestBody,
+      errorMessage,
+      statusCode,
+      requestBody,
     }),
   );
 }
 
-function persistRouteGenerationRun(params: {
-  routeType: string;
-  requestBody: unknown;
-  status: "success" | "failed" | "expected-failure";
-  failureCategory?: string;
-  errorMessage?: string;
-  route?: {
-    distance: number;
-    elevationGain?: number;
-    waypointCount?: number;
+function toJsonResponse({ status, body, headers }: ErrorResponse) {
+  return NextResponse.json(body, { status, headers });
+}
+
+/** Responds to a request that is rejected before any route is generated. */
+function reject(requestBody: unknown, response: ErrorResponse) {
+  reportFailure(requestBody, response.status, response.body.error);
+  return toJsonResponse(response);
+}
+
+function buildSuccessBody(request: RouteRequest, route: RouteResponse) {
+  const toLatLng = ([lng, lat]: LonLat): [number, number] => [lat, lng];
+  const routeStart = route.coordinates[0];
+  const startAdjustmentMeters =
+    request.kind === "loop"
+      ? distanceBetweenLonLat(request.start, routeStart)
+      : 0;
+
+  return {
+    success: true,
+    route: {
+      coordinates: route.coordinates,
+      distance: route.distance,
+      elevationGain: route.elevationGain,
+      waypoints: route.waypoints.map(toLatLng),
+      startLocation: toLatLng(routeStart),
+      distanceFallback:
+        route.generationSummary?.selectedAttempt?.outcome === "fallback",
+      startLocationAdjustmentMeters:
+        startAdjustmentMeters > MIN_REPORTED_START_ADJUSTMENT_METERS
+          ? Math.round(startAdjustmentMeters)
+          : 0,
+    },
   };
-  generationSummary?: unknown;
-}) {
-  after(() =>
-    saveRouteGenerationRun({
-      routeType: params.routeType,
-      payload: {
-        status: params.status,
-        failureCategory: params.failureCategory,
-        requestBody: params.requestBody,
-        errorMessage: params.errorMessage,
-        route: params.route,
-        generationSummary: params.generationSummary,
+}
+
+export async function POST(httpRequest: NextRequest) {
+  const rawBody = await httpRequest.text().catch(() => "");
+  let requestBody: unknown;
+  try {
+    requestBody = JSON.parse(rawBody || "{}");
+  } catch {
+    return reject(rawBody, {
+      status: 400,
+      body: { error: "Invalid JSON body" },
+    });
+  }
+
+  const parsed = parseRouteRequest(requestBody);
+  if ("error" in parsed) {
+    return reject(requestBody, {
+      status: 400,
+      body: { errorCode: "invalid_route_request", error: parsed.error },
+    });
+  }
+  const { request } = parsed;
+
+  if (
+    request.kind === "loop" &&
+    isRequestedRoundTripDistanceTooLong(request.distanceKm)
+  ) {
+    return reject(requestBody, {
+      status: 400,
+      body: {
+        errorCode: "route_distance_too_long",
+        error: `Requested route distance exceeds the maximum supported round-trip distance of ${MAX_REQUESTED_ROUND_TRIP_DISTANCE_KM} km. Please choose a shorter distance.`,
       },
-    }).catch((error) => {
-      console.warn("Failed to persist route generation run", error);
-    }),
-  );
-}
+    });
+  }
 
-function respondWithRouteGenerationFailure(
-  requestBody: unknown,
-  statusCode: number,
-  responseBody: Record<string, unknown>,
-  errorMessage: string,
-  headers?: HeadersInit,
-) {
-  reportRouteGenerationFailure({
-    requestBody,
-    statusCode,
-    errorMessage,
-  });
+  const apiKey = process.env.ORS_API_KEY;
+  if (!apiKey) {
+    return reject(requestBody, {
+      status: 500,
+      body: { error: "ORS API key not configured" },
+    });
+  }
 
-  return NextResponse.json(responseBody, {
-    status: statusCode,
-    ...(headers ? { headers } : {}),
-  });
-}
-
-export async function POST(request: NextRequest) {
-  let rawBody = "";
-  let requestBody: RouteGenerationRequestBody | undefined;
+  const clientIp = getClientIp(httpRequest);
+  const routeType =
+    request.kind === "waypoints"
+      ? "waypoints"
+      : chooseLoopType(request.pattern);
+  const requests =
+    request.kind === "waypoints" ? waypointRequests : loopRequests;
 
   try {
-    rawBody = await request.text();
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const realIp = request.headers.get("x-real-ip");
-    const clientIp =
-      forwardedFor?.split(",")[0]?.trim() || realIp?.trim() || "unknown";
+    // Keyed per client so nobody is rejected by someone else's rate limit.
+    const key = JSON.stringify([clientIp, request]);
+    const route = await requests.run(key, async () => {
+      const decision = await checkRouteGenerationRateLimit(clientIp);
+      if (!decision.allowed) throw new RateLimitExceededError(decision);
 
-    try {
-      const parsedBody: unknown = rawBody ? JSON.parse(rawBody) : {};
-
-      if (!isRouteGenerationRequestBody(parsedBody)) {
-        return respondWithRouteGenerationFailure(
-          rawBody || undefined,
-          400,
-          { error: "Invalid JSON body" },
-          "Invalid route generation request body",
-        );
-      }
-
-      requestBody = parsedBody;
-    } catch {
-      return respondWithRouteGenerationFailure(
-        rawBody || undefined,
-        400,
-        { error: "Invalid JSON body" },
-        "Invalid route generation request body",
-      );
-    }
-
-    const validationError = getRouteRequestValidationError(requestBody);
-    if (validationError) {
-      return respondWithRouteGenerationFailure(
-        requestBody,
-        400,
-        { errorCode: "invalid_route_request", error: validationError },
-        validationError,
-      );
-    }
-
-    const { startLocation, distance, waypoints, regenerate, pattern } =
-      requestBody;
-
-    const orsApiKey = process.env.ORS_API_KEY;
-    if (!orsApiKey) {
-      return respondWithRouteGenerationFailure(
-        requestBody,
-        500,
-        { error: "ORS API key not configured" },
-        "ORS API key not configured",
-      );
-    }
-
-    if (!regenerate && isRequestedRoundTripDistanceTooLong(distance!)) {
-      return respondWithRouteGenerationFailure(
-        requestBody,
-        400,
-        {
-          errorCode: "route_distance_too_long",
-          error: `Requested route distance exceeds the maximum supported round-trip distance of ${MAX_REQUESTED_ROUND_TRIP_DISTANCE_KM.toFixed(
-            0,
-          )} km. Please choose a shorter distance.`,
-        },
-        "Requested route distance exceeds the maximum supported round-trip distance",
-      );
-    }
-
-    const key = getGenerationKey(requestBody);
-    const result = await getOrGenerateRoute(key, clientIp, async () => {
-      let finalWaypoints: [number, number][] | undefined;
-      let route: RouteResponse;
-      let routeType: "rectangle" | "roundTrip" = "roundTrip";
-      const selectedPattern: RoutePattern = pattern ?? "all";
-      const activePattern: Exclude<RoutePattern, "all"> =
-        selectedPattern === "all"
-          ? Math.random() < 0.5
-            ? "circle"
-            : "rectangle"
-          : selectedPattern;
-
-      if (regenerate) {
-        finalWaypoints = waypoints;
-        route = await generateWalkingRoute(waypoints!, orsApiKey);
-      } else {
-        const [startLat, startLng] = Array.isArray(startLocation)
-          ? startLocation
-          : [startLocation!.lat, startLocation!.lng];
-        const targetDistanceMeters = distance! * 1000;
-
-        if (activePattern === "rectangle") {
-          routeType = "rectangle";
-          route = await generateRectangleRoute(
-            startLat,
-            startLng,
-            targetDistanceMeters,
-            orsApiKey,
-          );
-        } else {
-          routeType = "roundTrip";
-          route = await generateRoundTripRoute(
-            startLat,
-            startLng,
-            targetDistanceMeters,
-            orsApiKey,
-          );
-        }
-      }
-
-      persistRouteGenerationRun({
-        routeType,
-        requestBody,
+      const generated = await generateRoute(request, routeType, apiKey);
+      saveRun(routeType, {
         status: "success",
+        requestBody,
         route: {
-          distance: route.distance,
-          elevationGain: route.elevation?.gain,
-          waypointCount: route.waypoints?.length ?? finalWaypoints?.length,
+          distance: generated.distance,
+          elevationGain: generated.elevationGain,
+          waypointCount: generated.waypoints.length,
         },
-        generationSummary: route.generationSummary,
+        generationSummary: generated.generationSummary,
       });
-
-      return { route, routeType, finalWaypoints };
+      return generated;
     });
 
-    const routeStart = result.route.coordinates[0];
-    const snappedStartLocation = routeStart
-      ? ([routeStart[1], routeStart[0]] as [number, number])
-      : undefined;
-    const requestedStart = !regenerate
-      ? Array.isArray(startLocation)
-        ? ([startLocation[1], startLocation[0]] as [number, number])
-        : ([startLocation!.lng, startLocation!.lat] as [number, number])
-      : undefined;
-    const startAdjustmentMeters =
-      requestedStart !== undefined &&
-      routeStart !== undefined &&
-      distanceBetweenLonLat(requestedStart, routeStart);
-
-    return NextResponse.json({
-      success: true,
-      route: {
-        coordinates: result.route.coordinates,
-        distance: result.route.distance,
-        elevationGain: result.route.elevation?.gain,
-        waypoints: result.route.waypoints
-          ? result.route.waypoints.map(
-              ([lng, lat]: [number, number]) => [lat, lng] as [number, number],
-            )
-          : result.finalWaypoints
-            ? result.finalWaypoints.map(
-                ([lng, lat]: [number, number]) =>
-                  [lat, lng] as [number, number],
-              )
-            : undefined,
-        startLocation: snappedStartLocation,
-        distanceFallback:
-          result.route.generationSummary?.selectedAttempt?.outcome ===
-          "fallback",
-        startLocationAdjustmentMeters:
-          startAdjustmentMeters && startAdjustmentMeters > 25
-            ? Math.round(startAdjustmentMeters)
-            : 0,
-      },
-    });
+    return NextResponse.json(buildSuccessBody(request, route));
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
-    const invalidStartLocation =
+    const response = describeGenerationError(error);
+    // Users pick unreachable starting points all the time; not worth an alert.
+    const isInvalidStart =
       error instanceof RouteServiceError &&
       error.kind === "invalid-start-location";
 
-    if (invalidStartLocation) {
-      console.info("Route generation skipped: invalid start location");
+    if (isInvalidStart) {
+      logger.info("Route generation skipped: invalid start location");
     } else {
-      console.error("Error generating route:", error);
+      logger.error({ err: error }, "Error generating route");
+      reportFailure(requestBody, response.status, errorMessage);
     }
 
-    const statusCode =
-      error instanceof RouteGenerationRateLimitError ||
-      (error instanceof RouteServiceError && error.kind === "rate-limited")
-        ? 429
-        : error instanceof RateLimitUnavailableError ||
-            (error instanceof RouteServiceError &&
-              ["quota", "unavailable"].includes(error.kind))
-          ? 503
-          : error instanceof RouteGenerationError ||
-              (error instanceof RouteServiceError &&
-                [
-                  "no-route",
-                  "invalid-start-location",
-                  "invalid-request",
-                ].includes(error.kind))
-            ? 400
-            : 500;
-
-    if (!invalidStartLocation) {
-      reportRouteGenerationFailure({
-        requestBody: (requestBody ?? rawBody) || undefined,
-        statusCode,
-        errorMessage,
-      });
-    }
-
-    const generationSummary =
-      error instanceof RouteGenerationError ? error.summary : undefined;
-
-    persistRouteGenerationRun({
-      routeType: generationSummary?.routeType ?? "roundTrip",
-      requestBody: (requestBody ?? rawBody) || undefined,
-      status: invalidStartLocation ? "expected-failure" : "failed",
-      ...(invalidStartLocation
-        ? { failureCategory: "invalid-start-location" }
-        : {}),
+    saveRun(routeType, {
+      status: isInvalidStart ? "expected-failure" : "failed",
+      ...(isInvalidStart ? { failureCategory: "invalid-start-location" } : {}),
+      requestBody,
       errorMessage,
-      generationSummary,
+      generationSummary:
+        error instanceof RouteGenerationError ? error.summary : undefined,
     });
 
-    if (error instanceof RouteGenerationRateLimitError) {
-      const decision = error.decision;
-      return NextResponse.json(
-        {
-          errorCode: "route_rate_limited",
-          error: "Too many route generation attempts. Please try again later.",
-        },
-        {
-          status: 429,
-          headers: {
-            "Retry-After": String(
-              Math.max(1, Math.ceil((decision.reset - Date.now()) / 1000)),
-            ),
-            "X-RateLimit-Limit": String(decision.limit),
-            "X-RateLimit-Remaining": String(decision.remaining),
-            "X-RateLimit-Reset": String(Math.floor(decision.reset / 1000)),
-          },
-        },
-      );
-    }
-
-    if (error instanceof RouteServiceError) {
-      if (error.kind === "invalid-start-location") {
-        return NextResponse.json(
-          {
-            errorCode: "invalid_start_location",
-            error:
-              "The selected starting location is not near a walkable route. Please choose a different starting point.",
-          },
-          { status: 400 },
-        );
-      }
-
-      if (error.kind === "rate-limited") {
-        return NextResponse.json(
-          {
-            errorCode: "route_rate_limited",
-            error: "The route service is rate limited. Please try again later.",
-          },
-          {
-            status: 429,
-            ...(error.retryAfter
-              ? { headers: { "Retry-After": error.retryAfter } }
-              : {}),
-          },
-        );
-      }
-
-      if (error.kind === "quota" || error.kind === "unavailable") {
-        return NextResponse.json(
-          {
-            errorCode:
-              error.kind === "quota"
-                ? "route_quota_exceeded"
-                : "route_service_unavailable",
-            error: "Route service unavailable. Please try again later.",
-          },
-          { status: 503 },
-        );
-      }
-
-      if (error.kind === "no-route") {
-        return NextResponse.json(
-          {
-            errorCode: "route_not_found",
-            error:
-              "Could not find a loop with the requested distance and quality near this location. Try a different starting point or distance.",
-          },
-          { status: 400 },
-        );
-      }
-
-      return NextResponse.json(
-        { errorCode: "invalid_route_request", error: "Invalid route request." },
-        { status: 400 },
-      );
-    }
-
-    if (error instanceof RouteGenerationError) {
-      return NextResponse.json(
-        {
-          errorCode: "route_not_found",
-          error:
-            "Could not find a loop with the requested distance and quality near this location. Try a different starting point or distance.",
-        },
-        { status: 400 },
-      );
-    }
-
-    if (error instanceof RateLimitUnavailableError) {
-      return NextResponse.json(
-        {
-          errorCode: "route_service_unavailable",
-          error:
-            "Route generation is temporarily unavailable. Please try again later.",
-        },
-        { status: 503 },
-      );
-    }
-
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return toJsonResponse(response);
   }
 }

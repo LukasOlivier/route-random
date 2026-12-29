@@ -51,3 +51,18 @@ test("does not cache failed operations", async () => {
   );
   assert.equal(calls, 2);
 });
+
+test("shares only in-flight calls when caching is disabled", async () => {
+  const deduplicator = new RequestDeduplicator(0, 0);
+  let calls = 0;
+  const operation = async () => (calls += 1);
+
+  assert.deepEqual(
+    await Promise.all([
+      deduplicator.run("loop", operation),
+      deduplicator.run("loop", operation),
+    ]),
+    [1, 1],
+  );
+  assert.equal(await deduplicator.run("loop", operation), 2);
+});

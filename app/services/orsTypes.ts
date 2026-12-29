@@ -1,41 +1,37 @@
-import type { RouteQualityMetrics } from "../utils/routeQuality";
+import type { LonLat, RouteQualityMetrics } from "../utils/routeQuality";
 
-export interface ORSRoute {
-  type: string;
-  features: Array<{
-    type: string;
-    properties: {
-      segments: Array<{
+/** The parts of an ORS GeoJSON directions response that we rely on. */
+export interface OrsDirectionsResponse {
+  features?: Array<{
+    properties?: {
+      segments?: Array<{
         distance: number;
         ascent?: number;
-        descent?: number;
       }>;
-      elevation?: number[];
     };
-    geometry: {
-      coordinates: [number, number, ...number[]][];
-      type: string;
+    geometry?: {
+      coordinates?: [number, number, ...number[]][];
     };
   }>;
 }
 
-export interface RouteResponse {
-  coordinates: [number, number][];
+export type RouteType = "roundTrip" | "rectangle" | "waypoints";
+
+/** A routed path as returned by ORS. */
+export interface RoutedPath {
+  coordinates: LonLat[];
   distance: number;
-  elevation?: {
-    gain: number;
-    loss: number;
-    min: number;
-    max: number;
-    profile: number[];
-  };
-  waypoints?: [number, number][];
+  elevationGain?: number;
+}
+
+export interface RouteResponse extends RoutedPath {
+  waypoints: LonLat[];
   generationSummary?: RouteGenerationSummary;
 }
 
 export interface RouteGenerationAttempt {
   factor: number;
-  correctedDistance?: number;
+  correctedDistance: number;
   routeDistance?: number;
   distanceDiff?: number;
   toleranceMeters: number;
@@ -47,7 +43,7 @@ export interface RouteGenerationAttempt {
 }
 
 export interface RouteGenerationSummary {
-  routeType: "roundTrip" | "rectangle";
+  routeType: RouteType;
   targetDistance: number;
   toleranceMeters: number;
   attempts: RouteGenerationAttempt[];

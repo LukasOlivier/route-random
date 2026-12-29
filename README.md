@@ -156,7 +156,8 @@ pnpm format
 ### Route Generation
 
 - **POST** `/api/generateroute` - Generate a new route
-  - Body: `{ startLocation: [lat, lng], distance: number, waypoints?: [[lng,lat]], regenerate?: boolean }`
+  - Body: `{ startLocation: [lat, lng], distance: number, pattern?: "circle" | "rectangle" | "all" }` (distance in km)
+  - Body to re-route moved waypoints: `{ regenerate: true, waypoints: [[lng, lat]] }`
 
 ### Route Management
 
@@ -189,10 +190,12 @@ route-random/
 
 ### Route Generation Algorithm
 
-- Adaptive distance correction with multiple fallback factors (0.82, 0.75, 0.68)
-- Configurable tolerance bands for distance accuracy
+- Two loop shapes: ORS round trips ("circle") and randomly oriented rectangles
+- Adaptive distance correction: each attempt rescales the requested length by how far off the previous route was
+- Rejects routes that do not close, retrace themselves, or run along a narrow corridor
+- Accepts routes within 7.5% (at least 100 m) of the target, otherwise returns the closest valid loop
 - Prefers green/quiet routes via weighted routing preferences
-- Extracts elevation profiles and waypoints for detailed analysis
+- Extracts elevation gain and draggable waypoints
 
 ### Data Export
 
@@ -239,7 +242,8 @@ runs separately from the build.
 
 Shared route types live in `types/route.ts`. Browser requests go through
 `app/services/routeClient.ts`; upstream ORS transport (timeouts, retries, and
-circuit breaking) lives in `app/services/orsClient.ts`, independently of route
-generation algorithms. URL changes use `app/utils/urlParams.ts`, and supported
+circuit breaking) lives in `app/services/orsClient.ts`, request building and
+response parsing in `app/services/orsRoute.ts`, and the loop generation algorithm
+in `app/services/orsService.ts`. URL changes use `app/utils/urlParams.ts`, and supported
 languages are defined in `i18n/locales.ts`. Database query functions own lazy,
 shared initialization and retry initialization after failure.

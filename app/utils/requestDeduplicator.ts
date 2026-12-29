@@ -1,3 +1,7 @@
+/**
+ * Coalesces concurrent calls with the same key. Successful results are also
+ * reused for `ttlMs`; pass 0 to only share calls that are still in flight.
+ */
 export class RequestDeduplicator<T> {
   private readonly completed = new Map<
     string,
@@ -31,10 +35,12 @@ export class RequestDeduplicator<T> {
 
     try {
       const value = await pending;
-      this.completed.set(key, {
-        expiresAt: Date.now() + this.ttlMs,
-        value,
-      });
+      if (this.ttlMs > 0) {
+        this.completed.set(key, {
+          expiresAt: Date.now() + this.ttlMs,
+          value,
+        });
+      }
 
       while (this.completed.size > this.maxEntries) {
         const oldestKey = this.completed.keys().next().value;

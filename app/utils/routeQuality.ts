@@ -1,9 +1,9 @@
 export type LonLat = [number, number];
 
 const EARTH_RADIUS_METERS = 6_371_000;
-export const MAX_LOOP_CLOSURE_METERS = 50;
-export const MAX_REPEATED_SEGMENT_PERCENTAGE = 0.15;
-export const MIN_SPATIAL_COMPACTNESS = 0.01;
+const MAX_LOOP_CLOSURE_METERS = 50;
+const MAX_REPEATED_SEGMENT_PERCENTAGE = 0.15;
+const MIN_SPATIAL_COMPACTNESS = 0.01;
 
 function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
@@ -61,7 +61,7 @@ export interface RouteQualityMetrics {
   spatialCompactness: number;
 }
 
-export interface RouteQualityAssessment {
+interface RouteQualityAssessment {
   metrics: RouteQualityMetrics;
   reason?: string;
 }
@@ -76,7 +76,7 @@ export function measureRouteQuality(
     throw new Error("Route geometry contains invalid coordinates");
   }
 
-  const segmentCounts = new Map<string, number>();
+  const seenSegments = new Set<string>();
   let geometryDistanceMeters = 0;
   let repeatedSegmentDistanceMeters = 0;
   const firstLongitude = coordinates[0][0];
@@ -100,10 +100,10 @@ export function measureRouteQuality(
     const key = segmentKey(previous, current);
 
     geometryDistanceMeters += segmentDistance;
-    if (segmentCounts.has(key)) {
+    if (seenSegments.has(key)) {
       repeatedSegmentDistanceMeters += segmentDistance;
     }
-    segmentCounts.set(key, (segmentCounts.get(key) ?? 0) + 1);
+    seenSegments.add(key);
   }
 
   const longitudeSpan = maximumLongitudeOffset - minimumLongitudeOffset;
@@ -142,11 +142,9 @@ export function getRouteDistanceTolerance(
   return Math.max(100, targetDistanceMeters * 0.075);
 }
 
+/** Checks that a route is a proper loop, independent of its length. */
 export function assessRouteQuality(
   coordinates: LonLat[],
-  distanceMeters: number,
-  targetDistanceMeters?: number,
-  toleranceMeters?: number,
 ): RouteQualityAssessment {
   const metrics = measureRouteQuality(coordinates);
 
@@ -163,18 +161,6 @@ export function assessRouteQuality(
       metrics,
       reason: "Route does not cover a sufficiently broad area",
     };
-  }
-
-  if (!Number.isFinite(distanceMeters) || distanceMeters <= 0) {
-    return { metrics, reason: "Route has an invalid reported distance" };
-  }
-
-  if (
-    targetDistanceMeters !== undefined &&
-    toleranceMeters !== undefined &&
-    Math.abs(distanceMeters - targetDistanceMeters) > toleranceMeters
-  ) {
-    return { metrics, reason: "Route is outside the requested distance range" };
   }
 
   return { metrics };

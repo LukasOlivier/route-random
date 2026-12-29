@@ -5,15 +5,33 @@ import {
   isTransientOrsStatus,
 } from "../app/services/orsErrors.ts";
 
-test("classifies unroutable-point errors as non-retryable no-route failures", () => {
+const unroutablePoint = (index) =>
+  JSON.stringify({
+    error: {
+      code: 2010,
+      message: `Could not find routable point within a radius of 350.0 meters of specified coordinate ${index}: 4.35 50.85.`,
+    },
+  });
+
+test("only blames the start location when the first coordinate is unroutable", () => {
+  assert.equal(
+    classifyOrsError(404, unroutablePoint(0)).kind,
+    "invalid-start-location",
+  );
+  assert.equal(classifyOrsError(404, unroutablePoint(3)).kind, "no-route");
+  assert.equal(
+    classifyOrsError(400, "Could not find routable point").kind,
+    "invalid-start-location",
+  );
+});
+
+test("classifies disconnected points as a missing route, not a bad request", () => {
   const error = classifyOrsError(
-    400,
-    "Could not find routable point within a radius of 350.0 meters",
+    404,
+    '{"error":{"code":2009,"message":"Route could not be found - Unable to find a route between points 1 (4.35 50.85) and 2 (4.36 50.86)."}}',
   );
 
   assert.equal(error.kind, "no-route");
-  assert.equal(error.status, 400);
-  assert.equal(isTransientOrsStatus(error.status), false);
 });
 
 test("classifies ORS 404 code 2010 as an invalid start location", () => {

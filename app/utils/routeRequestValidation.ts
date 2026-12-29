@@ -1,8 +1,7 @@
 import { isValidRoutePattern, type RoutePattern } from "./routePatterns";
-import { isValidLonLat } from "./routeQuality";
+import { isValidLonLat, type LonLat } from "./routeQuality";
 
-export type RouteStartLocation =
-  [number, number] | { lat: number; lng: number };
+type RouteStartLocation = [number, number] | { lat: number; lng: number };
 
 export interface RouteGenerationRequestBody {
   startLocation?: RouteStartLocation;
@@ -12,38 +11,26 @@ export interface RouteGenerationRequestBody {
   pattern?: RoutePattern;
 }
 
+/** A validated request. Coordinates are longitude-first, as ORS expects. */
+export type RouteRequest =
+  | {
+      kind: "loop";
+      start: LonLat;
+      distanceKm: number;
+      pattern: RoutePattern;
+    }
+  | { kind: "waypoints"; waypoints: LonLat[] };
+
 export function isValidStartLocation(
   value: unknown,
 ): value is RouteStartLocation {
   if (Array.isArray(value)) {
-    return (
-      value.length === 2 &&
-      typeof value[0] === "number" &&
-      Number.isFinite(value[0]) &&
-      value[0] >= -90 &&
-      value[0] <= 90 &&
-      typeof value[1] === "number" &&
-      Number.isFinite(value[1]) &&
-      value[1] >= -180 &&
-      value[1] <= 180
-    );
+    return value.length === 2 && isValidLonLat([value[1], value[0]]);
   }
-
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
+  if (typeof value !== "object" || value === null) return false;
 
   const { lat, lng } = value as { lat?: unknown; lng?: unknown };
-  return (
-    typeof lat === "number" &&
-    Number.isFinite(lat) &&
-    lat >= -90 &&
-    lat <= 90 &&
-    typeof lng === "number" &&
-    Number.isFinite(lng) &&
-    lng >= -180 &&
-    lng <= 180
-  );
+  return isValidLonLat([lng, lat]);
 }
 
 export function getRouteRequestValidationError(
@@ -64,7 +51,7 @@ export function getRouteRequestValidationError(
       body.waypoints.length > 50 ||
       body.waypoints.some((waypoint) => !isValidLonLat(waypoint))
     ) {
-      return "At least two valid longitude/latitude waypoints are required";
+      return "Between 2 and 50 valid longitude/latitude waypoints are required";
     }
 
     return;
@@ -81,4 +68,32 @@ export function getRouteRequestValidationError(
   ) {
     return "A valid route distance is required";
   }
+}
+
+export function parseRouteRequest(
+  value: unknown,
+): { request: RouteRequest } | { error: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return { error: "Request body must be a JSON object" };
+  }
+
+  const body = value as RouteGenerationRequestBody;
+  const error = getRouteRequestValidationError(body);
+  if (error) return { error };
+
+  if (body.regenerate) {
+    return { request: { kind: "waypoints", waypoints: body.waypoints! } };
+  }
+
+  const start = body.startLocation!;
+  return {
+    request: {
+      kind: "loop",
+      start: Array.isArray(start)
+        ? [start[1], start[0]]
+        : [start.lng, start.lat],
+      distanceKm: body.distance!,
+      pattern: body.pattern ?? "all",
+    },
+  };
 }

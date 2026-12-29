@@ -1,109 +1,36 @@
 import type { GeneratedRoute } from "@/types/route";
 import type { RouteGenerationRequestBody } from "../utils/routeRequestValidation";
 
-export type RouteErrorKind =
-  | "serviceUnavailable"
-  | "rateLimited"
-  | "noRouteFound"
-  | "distanceTooLong"
-  | "generic";
+const ROUTE_ERROR_KINDS = [
+  "serviceUnavailable",
+  "rateLimited",
+  "noRouteFound",
+  "distanceTooLong",
+  "generic",
+] as const;
 
+export type RouteErrorKind = (typeof ROUTE_ERROR_KINDS)[number];
+
+const ERROR_KIND_BY_CODE = new Map<unknown, RouteErrorKind>([
+  ["route_distance_too_long", "distanceTooLong"],
+  ["route_not_found", "noRouteFound"],
+  ["invalid_start_location", "noRouteFound"],
+]);
+
+/** Errors from `requestGeneratedRoute` carry their kind as the message. */
 export function sanitizeRouteErrorKind(error: unknown): RouteErrorKind {
-  if (!(error instanceof Error)) {
-    return "generic";
-  }
-
-  const message = error.message;
-  if (message === "rateLimited") {
-    return "rateLimited";
-  }
-
-  if (message === "serviceUnavailable") {
-    return "serviceUnavailable";
-  }
-
-  if (message === "noRouteFound") {
-    return "noRouteFound";
-  }
-
-  if (message === "distanceTooLong") {
-    return "distanceTooLong";
-  }
-
-  if (
-    message.includes("ORS API error: 429") ||
-    message.includes("HTTP error! status: 429")
-  ) {
-    return "rateLimited";
-  }
-
-  if (
-    message.includes("ORS API error") ||
-    message.includes("HTTP error! status: 5")
-  ) {
-    return "serviceUnavailable";
-  }
-
-  if (message.includes("No route found")) {
-    return "noRouteFound";
-  }
-
-  if (message.includes("route_distance_too_long")) {
-    return "distanceTooLong";
-  }
-
-  return "generic";
+  const message = error instanceof Error ? error.message : undefined;
+  return ROUTE_ERROR_KINDS.find((kind) => kind === message) ?? "generic";
 }
 
 async function getResponseErrorKind(
   response: Response,
 ): Promise<RouteErrorKind> {
-  if (response.status === 429) {
-    return "rateLimited";
-  }
+  if (response.status === 429) return "rateLimited";
+  if (response.status >= 500) return "serviceUnavailable";
 
-  if (response.status >= 500) {
-    return "serviceUnavailable";
-  }
-
-  try {
-    const errorData = await response.json();
-    if (errorData?.errorCode === "route_distance_too_long")
-      return "distanceTooLong";
-    if (errorData?.errorCode === "route_rate_limited") {
-      return "rateLimited";
-    }
-
-    if (errorData?.errorCode === "route_service_unavailable") {
-      return "serviceUnavailable";
-    }
-
-    if (errorData?.errorCode === "route_not_found") {
-      return "noRouteFound";
-    }
-
-    if (errorData?.errorCode === "invalid_start_location") {
-      return "noRouteFound";
-    }
-
-    const errorMessage =
-      typeof errorData?.error === "string" ? errorData.error : "";
-
-    if (errorMessage.includes("429") || errorMessage.includes("Rate Limit")) {
-      return "rateLimited";
-    }
-
-    if (
-      errorMessage.includes("No route found") ||
-      errorMessage.includes("Could not generate a route for this location")
-    ) {
-      return "noRouteFound";
-    }
-  } catch {
-    // Ignore and fall back below.
-  }
-
-  return "generic";
+  const body = await response.json().catch(() => undefined);
+  return ERROR_KIND_BY_CODE.get(body?.errorCode) ?? "generic";
 }
 
 export interface GeneratedRouteResult {

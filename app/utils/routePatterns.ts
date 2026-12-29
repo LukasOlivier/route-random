@@ -1,127 +1,109 @@
-export const ROUTE_PATTERN_VALUES = ["circle", "rectangle", "all"] as const;
+import { distanceBetweenLonLat, type LonLat } from "./routeQuality";
+
+const ROUTE_PATTERN_VALUES = ["circle", "rectangle", "all"] as const;
 
 export type RoutePattern = (typeof ROUTE_PATTERN_VALUES)[number];
 
-const CARDINAL_DIRECTIONS = ["N", "E", "S", "W"] as const;
-
-type CardinalDirection = (typeof CARDINAL_DIRECTIONS)[number];
+export function isValidRoutePattern(value: unknown): value is RoutePattern {
+  return ROUTE_PATTERN_VALUES.includes(value as RoutePattern);
+}
 
 const METERS_PER_DEGREE_LATITUDE = 111_320;
-const RECTANGLE_DISTANCE_CORRECTION_FACTOR = 0.68;
 
-function getMetersPerDegreeLongitude(latitude: number): number {
-  const radians = (latitude * Math.PI) / 180;
-  const metersPerDegree = Math.cos(radians) * METERS_PER_DEGREE_LATITUDE;
+/** Unit vectors [east, north], ordered clockwise. */
+const CARDINAL_DIRECTIONS = [
+  [0, 1],
+  [1, 0],
+  [0, -1],
+  [-1, 0],
+] as const;
 
-  return Math.max(1, Math.abs(metersPerDegree));
-}
+type Direction = (typeof CARDINAL_DIRECTIONS)[number];
 
-function moveCardinalCoordinate(
-  coordinate: [number, number],
-  direction: CardinalDirection,
-  distanceMeters: number,
-): [number, number] {
-  const [longitude, latitude] = coordinate;
+function move(
+  [longitude, latitude]: LonLat,
+  [east, north]: Direction,
+  meters: number,
+): LonLat {
+  const metersPerDegreeLongitude = Math.max(
+    1,
+    Math.cos((latitude * Math.PI) / 180) * METERS_PER_DEGREE_LATITUDE,
+  );
+  const movedLongitude = longitude + (east * meters) / metersPerDegreeLongitude;
 
-  switch (direction) {
-    case "N":
-      return [
-        longitude,
-        latitude + distanceMeters / METERS_PER_DEGREE_LATITUDE,
-      ];
-    case "E":
-      return [
-        longitude + distanceMeters / getMetersPerDegreeLongitude(latitude),
-        latitude,
-      ];
-    case "S":
-      return [
-        longitude,
-        latitude - distanceMeters / METERS_PER_DEGREE_LATITUDE,
-      ];
-    case "W":
-      return [
-        longitude - distanceMeters / getMetersPerDegreeLongitude(latitude),
-        latitude,
-      ];
-  }
-}
-
-function turnRight(direction: CardinalDirection): CardinalDirection {
-  switch (direction) {
-    case "N":
-      return "E";
-    case "E":
-      return "S";
-    case "S":
-      return "W";
-    case "W":
-      return "N";
-  }
-}
-
-function getRandomCardinalDirection(): CardinalDirection {
-  return CARDINAL_DIRECTIONS[
-    Math.floor(Math.random() * CARDINAL_DIRECTIONS.length)
+  return [
+    // Stay within [-180, 180] when crossing the antimeridian.
+    movedLongitude > 180
+      ? movedLongitude - 360
+      : movedLongitude < -180
+        ? movedLongitude + 360
+        : movedLongitude,
+    latitude + (north * meters) / METERS_PER_DEGREE_LATITUDE,
   ];
 }
 
-export function isValidRoutePattern(value: unknown): value is RoutePattern {
-  return (
-    typeof value === "string" &&
-    ROUTE_PATTERN_VALUES.includes(value as RoutePattern)
-  );
-}
-
+/**
+ * Builds a 2:1 rectangle with the given perimeter, starting at one corner. Each
+ * of the four headings (0 = north, then clockwise) covers a different quadrant
+ * around the start. The long sides get a midpoint so the router follows them
+ * more closely.
+ */
 export function buildRectangleWaypoints(
   startLat: number,
   startLng: number,
-  targetDistanceMeters: number,
-  correctionFactor: number = RECTANGLE_DISTANCE_CORRECTION_FACTOR,
-): [number, number][] {
-  const correctedDistance =
-    Math.max(targetDistanceMeters, 1) * correctionFactor;
-  const longSide = correctedDistance / 3;
-  const shortSide = correctedDistance / 6;
-  const halfLongSide = longSide / 2;
-  const startingDirection = getRandomCardinalDirection();
-  const startCoordinate: [number, number] = [startLng, startLat];
-  const rightDirection = turnRight(startingDirection);
-  const oppositeDirection = turnRight(rightDirection);
+  perimeterMeters: number,
+  heading: number,
+): LonLat[] {
+  const longSide = perimeterMeters / 3;
+  const shortSide = perimeterMeters / 6;
+  const out = CARDINAL_DIRECTIONS[heading % 4];
+  const right = CARDINAL_DIRECTIONS[(heading + 1) % 4];
+  const back = CARDINAL_DIRECTIONS[(heading + 2) % 4];
 
-  const sideOneMidpoint = moveCardinalCoordinate(
-    startCoordinate,
-    startingDirection,
-    halfLongSide,
-  );
-  const firstCorner = moveCardinalCoordinate(
-    startCoordinate,
-    startingDirection,
-    longSide,
-  );
-  const secondCorner = moveCardinalCoordinate(
-    firstCorner,
-    rightDirection,
-    shortSide,
-  );
-  const sideThreeMidpoint = moveCardinalCoordinate(
-    secondCorner,
-    oppositeDirection,
-    halfLongSide,
-  );
-  const thirdCorner = moveCardinalCoordinate(
-    secondCorner,
-    oppositeDirection,
-    longSide,
-  );
+  const start: LonLat = [startLng, startLat];
+  const firstCorner = move(start, out, longSide);
+  const secondCorner = move(firstCorner, right, shortSide);
 
   return [
-    startCoordinate,
-    sideOneMidpoint,
+    start,
+    move(start, out, longSide / 2),
     firstCorner,
     secondCorner,
-    sideThreeMidpoint,
-    thirdCorner,
-    startCoordinate,
+    move(secondCorner, back, longSide / 2),
+    move(secondCorner, back, longSide),
+    start,
   ];
+}
+
+/**
+ * Picks up to `count` points spread evenly by distance along a path, plus both
+ * endpoints. Points are not evenly spaced in the path itself: bends have many
+ * more of them than straights.
+ */
+export function pickEvenlySpacedWaypoints(
+  path: LonLat[],
+  count: number,
+): LonLat[] {
+  const distances = [0];
+  for (let index = 1; index < path.length; index += 1) {
+    distances.push(
+      distances[index - 1] +
+        distanceBetweenLonLat(path[index - 1], path[index]),
+    );
+  }
+
+  const lastIndex = path.length - 1;
+  const spacing = distances[lastIndex] / (count + 1);
+  const waypoints = [path[0]];
+
+  for (let index = 1; index < lastIndex; index += 1) {
+    if (
+      waypoints.length <= count &&
+      distances[index] >= waypoints.length * spacing
+    ) {
+      waypoints.push(path[index]);
+    }
+  }
+
+  return [...waypoints, path[lastIndex]];
 }
