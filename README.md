@@ -23,7 +23,7 @@ Route Random is a modern, full-stack web application for generating unique, circ
 
 - **Smart Route Generation**: Generates random, circular routes that start and end at your chosen point using OpenRouteService routing API
 - **Flexible Planning**: Set routes by distance (km) or time (minutes) with automatic pace-based calculations
-- **Pace Selection**: Choose walking, running, or cycling mode for accurate distance-to-time conversions
+- **Activity Selection**: Choose walking, running, or cycling for suitable paths and accurate time-to-distance conversions
 - **Elevation Profiles**: Real-time elevation gain/loss and detailed elevation data for each route
 - **Location Discovery**: Search locations by address or click on the map to set your starting point
 - **Live GPS Tracking**: Real-time location tracking with high accuracy positioning (mobile optimized)

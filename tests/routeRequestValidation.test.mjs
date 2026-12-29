@@ -69,6 +69,7 @@ test("normalizes requests to longitude-first coordinates", () => {
       start: [-74, 40.7],
       distanceKm: 5,
       pattern: "all",
+      pace: "walking",
     },
   };
 
@@ -82,4 +83,24 @@ test("normalizes requests to longitude-first coordinates", () => {
   );
   assert.ok("error" in parseRouteRequest(null));
   assert.ok("error" in parseRouteRequest([]));
+});
+
+test("passes on a recognized pace and rejects others", () => {
+  const loop = { startLocation: [40.7, -74], distance: 5 };
+  const regeneration = {
+    regenerate: true,
+    waypoints: [
+      [-74, 40.7],
+      [-74.1, 40.7],
+    ],
+  };
+
+  for (const body of [loop, regeneration]) {
+    assert.equal(
+      parseRouteRequest({ ...body, pace: "cycling" }).request.pace,
+      "cycling",
+    );
+    assert.equal(parseRouteRequest(body).request.pace, "walking");
+    assert.match(parseRouteRequest({ ...body, pace: "flying" }).error, /pace/i);
+  }
 });

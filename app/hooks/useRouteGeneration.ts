@@ -154,16 +154,14 @@ export function useRouteGeneration() {
           : { lat: startLocation.lat, lng: startLocation.lng },
         distance: finalDistance,
         pattern,
+        pace,
       };
 
       const result = await requestGeneratedRoute(requestBody);
 
       if (result.success && result.route) {
-        const {
-          startLocationAdjustmentMeters,
-          distanceFallback,
-          ...routeData
-        } = result.route;
+        const { startLocationAdjustmentMeters, distanceFallback } =
+          result.route;
         applyRoute(result.route);
 
         if (
@@ -175,6 +173,17 @@ export function useRouteGeneration() {
               distanceMeters: Math.round(startLocationAdjustmentMeters),
             }),
             { variant: "info" },
+          );
+        }
+
+        if (distanceFallback) {
+          const toRoundedKm = (km: number) => Math.round(km * 10) / 10;
+          showNotification(
+            t("distanceMissed", {
+              routeKm: toRoundedKm(result.route.distance / 1000),
+              requestedKm: toRoundedKm(finalDistance),
+            }),
+            { variant: "info", durationMs: 8000 },
           );
         }
       }
@@ -202,6 +211,8 @@ export function useRouteGeneration() {
       const requestBody = {
         waypoints: waypointsForApi,
         regenerate: true,
+        // Locked while a route is shown, so still the pace it was made for.
+        pace,
       };
 
       const result = await requestGeneratedRoute(requestBody);

@@ -1,3 +1,4 @@
+import { isValidPace, Pace } from "@/types/route";
 import { isValidRoutePattern, type RoutePattern } from "./routePatterns";
 import { isValidLonLat, type LonLat } from "./routeQuality";
 
@@ -9,6 +10,7 @@ export interface RouteGenerationRequestBody {
   waypoints?: [number, number][];
   regenerate?: boolean;
   pattern?: RoutePattern;
+  pace?: Pace;
 }
 
 /** A validated request. Coordinates are longitude-first, as ORS expects. */
@@ -18,8 +20,9 @@ export type RouteRequest =
       start: LonLat;
       distanceKm: number;
       pattern: RoutePattern;
+      pace: Pace;
     }
-  | { kind: "waypoints"; waypoints: LonLat[] };
+  | { kind: "waypoints"; waypoints: LonLat[]; pace: Pace };
 
 export function isValidStartLocation(
   value: unknown,
@@ -42,6 +45,10 @@ export function getRouteRequestValidationError(
 
   if (body.pattern !== undefined && !isValidRoutePattern(body.pattern)) {
     return "Invalid route pattern";
+  }
+
+  if (body.pace !== undefined && !isValidPace(body.pace)) {
+    return "Invalid pace";
   }
 
   if (body.regenerate) {
@@ -81,8 +88,9 @@ export function parseRouteRequest(
   const error = getRouteRequestValidationError(body);
   if (error) return { error };
 
+  const pace = body.pace ?? Pace.WALKING;
   if (body.regenerate) {
-    return { request: { kind: "waypoints", waypoints: body.waypoints! } };
+    return { request: { kind: "waypoints", waypoints: body.waypoints!, pace } };
   }
 
   const start = body.startLocation!;
@@ -94,6 +102,7 @@ export function parseRouteRequest(
         : [start.lng, start.lat],
       distanceKm: body.distance!,
       pattern: body.pattern ?? "all",
+      pace,
     },
   };
 }

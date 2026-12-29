@@ -1,4 +1,5 @@
 import { getLogger } from "@/lib/logger";
+import type { Pace } from "@/types/route";
 import {
   ORS_MAX_ROUTE_LENGTH_METERS,
   ROUND_TRIP_INITIAL_FACTOR,
@@ -31,6 +32,12 @@ const RECTANGLE_MAX_ATTEMPTS = 6;
 const ROUND_TRIP_POINTS = 6;
 const ROUND_TRIP_WAYPOINTS = 5;
 const MAX_SEED = 100_000;
+/**
+ * A loop this much longer than the target takes a big detour, usually because a
+ * point ended up across water. Rescaling it makes its length jump around instead
+ * of converging, so another shape is a better bet.
+ */
+const MAX_DETOUR_RATIO = 1.4;
 
 export class RouteGenerationError extends Error {
   constructor(
@@ -48,7 +55,8 @@ interface LoopStrategy {
   maxAttempts: number;
   /**
    * Requests one candidate loop of roughly `length` meters. `shape` increases
-   * whenever the previous shape turned out to be unusable.
+   * whenever the previous shape turned out to be unusable; the same `shape` has
+   * to give the same loop at a different size.
    */
   requestCandidate: (
     length: number,
@@ -64,8 +72,9 @@ interface Candidate {
 
 /**
  * Requests candidate loops until one has a good shape and is close enough to the
- * target distance. Routed distance never matches the requested length, so each
- * attempt scales the next request by how far off the previous one was.
+ * target distance. Routed distance never matches the requested length, so a loop
+ * that is only somewhat off is requested again at a corrected size. A bad shape or
+ * a big detour is replaced by a different loop.
  *
  * If no candidate is within tolerance, the closest well-shaped one is returned.
  */
@@ -146,17 +155,25 @@ async function generateLoop(
       if (!closestUsable || distanceDiff < closestUsable.distanceDiff) {
         closestUsable = candidate;
       }
-    } else {
-      shape += 1;
     }
 
     attempt.outcome = "retry";
     attempt.errorMessage =
       quality.reason ?? "Route is outside the requested distance range";
-    factor = Math.min(
-      MAX_FACTOR,
-      Math.max(MIN_FACTOR, factor * (targetDistance / route.distance)),
-    );
+
+    const needsNewShape =
+      quality.reason !== undefined ||
+      route.distance > targetDistance * MAX_DETOUR_RATIO;
+    // One bad shape says nothing about the next one. If it keeps happening, the
+    // area itself is probably indirect and correcting the size does help.
+    factor =
+      needsNewShape && shape === 0
+        ? initialFactor
+        : Math.min(
+            MAX_FACTOR,
+            Math.max(MIN_FACTOR, factor * (targetDistance / route.distance)),
+          );
+    if (needsNewShape) shape += 1;
     attempt.nextFactor = factor;
   }
 
@@ -180,16 +197,18 @@ export function generateRoundTripRoute(
   startLat: number,
   startLng: number,
   targetDistance: number,
+  pace: Pace,
   apiKey: string,
 ): Promise<RouteResponse> {
+  const initialSeed = Math.floor(Math.random() * MAX_SEED);
   return generateLoop(
     {
       routeType: "roundTrip",
       initialFactor: ROUND_TRIP_INITIAL_FACTOR,
       maxAttempts: ROUND_TRIP_MAX_ATTEMPTS,
-      requestCandidate: async (length) => {
-        const seed = Math.floor(Math.random() * MAX_SEED);
-        const path = await fetchOrsRoute([[startLng, startLat]], apiKey, {
+      requestCandidate: async (length, shape) => {
+        const seed = initialSeed + shape;
+        const path = await fetchOrsRoute([[startLng, startLat]], pace, apiKey, {
           length,
           points: ROUND_TRIP_POINTS,
           seed,
@@ -214,6 +233,7 @@ export function generateRectangleRoute(
   startLat: number,
   startLng: number,
   targetDistance: number,
+  pace: Pace,
   apiKey: string,
 ): Promise<RouteResponse> {
   const initialHeading = Math.floor(Math.random() * 4);
@@ -230,6 +250,7 @@ export function generateRectangleRoute(
             length,
             initialHeading + shape,
           ),
+          pace,
           apiKey,
         ),
       }),
@@ -241,9 +262,10 @@ export function generateRectangleRoute(
 /** Re-routes a loop through waypoints the user has moved. */
 export async function generateWaypointRoute(
   waypoints: LonLat[],
+  pace: Pace,
   apiKey: string,
 ): Promise<RouteResponse> {
-  const route = await routeThroughWaypoints(waypoints, apiKey);
+  const route = await routeThroughWaypoints(waypoints, pace, apiKey);
   const { reason } = assessRouteQuality(route.coordinates);
   if (reason) throw new RouteServiceError(reason, "no-route");
   return route;
@@ -251,9 +273,10 @@ export async function generateWaypointRoute(
 
 async function routeThroughWaypoints(
   waypoints: LonLat[],
+  pace: Pace,
   apiKey: string,
 ): Promise<RouteResponse> {
-  const path = await fetchOrsRoute(waypoints, apiKey);
+  const path = await fetchOrsRoute(waypoints, pace, apiKey);
   return {
     ...path,
     // Use the endpoints ORS snapped to the path network.

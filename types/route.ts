@@ -9,6 +9,10 @@ export enum Pace {
   CYCLING = "cycling",
 }
 
+export function isValidPace(value: unknown): value is Pace {
+  return Object.values(Pace).includes(value as Pace);
+}
+
 export type GeneratedRoute = {
   coordinates: [number, number][];
   distance: number;

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   generateRectangleRoute,
   generateRoundTripRoute,
+  generateWaypointRoute,
   RouteGenerationError,
 } from "../app/services/orsService.ts";
 import { RouteServiceError } from "../app/services/orsErrors.ts";
@@ -63,7 +64,7 @@ test("retries a successful ORS 500 response only once", async () => {
         ? new Response("upstream failure", { status: 500 })
         : routeResponse();
     },
-    () => generateRoundTripRoute(0, 0, 1_000, "test-key"),
+    () => generateRoundTripRoute(0, 0, 1_000, "walking", "test-key"),
   );
 
   assert.equal(calls, 2);
@@ -76,7 +77,7 @@ test("returns the closest valid round-trip candidate after exhausting attempts",
   let calls = 0;
   const route = await withMockedFetch(
     async () => routeResponse(distances[calls++]),
-    () => generateRoundTripRoute(0, 0, 5_000, "test-key"),
+    () => generateRoundTripRoute(0, 0, 5_000, "walking", "test-key"),
   );
 
   assert.equal(calls, 5);
@@ -89,7 +90,7 @@ test("returns the closest valid rectangle candidate after exhausting attempts", 
   let calls = 0;
   const route = await withMockedFetch(
     async () => routeResponse(distances[calls++]),
-    () => generateRectangleRoute(0, 0, 5_000, "test-key"),
+    () => generateRectangleRoute(0, 0, 5_000, "walking", "test-key"),
   );
 
   assert.equal(calls, 6);
@@ -132,7 +133,7 @@ test("does not return an out-of-tolerance candidate that fails route-quality che
     },
     async () => {
       await assert.rejects(
-        generateRoundTripRoute(0, 0, 5_000, "test-key"),
+        generateRoundTripRoute(0, 0, 5_000, "walking", "test-key"),
         RouteGenerationError,
       );
     },
@@ -154,7 +155,7 @@ test("tries another rectangle when a generated corner is unroutable or unreachab
         ? new Response(failure, { status: 404 })
         : routeResponse(5_000);
     },
-    () => generateRectangleRoute(0, 0, 5_000, "test-key"),
+    () => generateRectangleRoute(0, 0, 5_000, "walking", "test-key"),
   );
 
   assert.equal(calls, 3);
@@ -175,7 +176,7 @@ test("tries every direction when only one of them is routable", async () => {
             { status: 404 },
           );
     },
-    () => generateRectangleRoute(0, 0, 5_000, "test-key"),
+    () => generateRectangleRoute(0, 0, 5_000, "walking", "test-key"),
   );
 
   assert.equal(route.distance, 5_000);
@@ -192,11 +193,46 @@ test("keeps the direction when only the distance is off", async () => {
       );
       return routeResponse(headings.length < 3 ? 6_000 : 5_000);
     },
-    () => generateRectangleRoute(0, 0, 5_000, "test-key"),
+    () => generateRectangleRoute(0, 0, 5_000, "walking", "test-key"),
   );
 
   assert.equal(headings.length, 3);
   assert.equal(new Set(headings).size, 1);
+});
+
+async function recordRoundTripRequests(distances) {
+  const requests = [];
+  const route = await withMockedFetch(
+    async (_url, { body }) => {
+      requests.push(JSON.parse(body).options.round_trip);
+      return routeResponse(distances[requests.length - 1]);
+    },
+    () => generateRoundTripRoute(0, 0, 5_000, "walking", "test-key"),
+  );
+  return { requests, route };
+}
+
+test("resizes the same round trip when only the distance is off", async () => {
+  const { requests, route } = await recordRoundTripRequests([6_000, 5_000]);
+
+  assert.equal(route.distance, 5_000);
+  assert.equal(requests[0].seed, requests[1].seed);
+  assert.equal(requests[1].length, Math.round(requests[0].length / 1.2));
+});
+
+test("replaces a round trip with a big detour without shrinking the next one", async () => {
+  const { requests, route } = await recordRoundTripRequests([11_000, 5_000]);
+
+  assert.equal(route.distance, 5_000);
+  assert.notEqual(requests[0].seed, requests[1].seed);
+  assert.equal(requests[1].length, requests[0].length);
+});
+
+test("requests smaller round trips when every shape is far too long", async () => {
+  const { requests } = await recordRoundTripRequests([10_000, 10_000, 5_000]);
+
+  assert.equal(new Set(requests.map(({ seed }) => seed)).size, 3);
+  assert.ok(requests[2].length < requests[1].length);
 });
 
 test("keeps an already found route when ORS starts rate limiting", async () => {
@@ -206,7 +242,7 @@ test("keeps an already found route when ORS starts rate limiting", async () => {
       calls++ === 0
         ? routeResponse(5_600)
         : new Response("rate limited", { status: 429 }),
-    () => generateRoundTripRoute(0, 0, 5_000, "test-key"),
+    () => generateRoundTripRoute(0, 0, 5_000, "walking", "test-key"),
   );
 
   assert.equal(calls, 2);
@@ -230,7 +266,7 @@ test("never requests a loop longer than ORS allows", async () => {
       );
       return routeResponse(80_000);
     },
-    () => generateRectangleRoute(0, 0, 120_000, "test-key"),
+    () => generateRectangleRoute(0, 0, 120_000, "walking", "test-key"),
   );
 
   assert.equal(perimeters.length, 6);
@@ -253,7 +289,7 @@ test("does not retry quota or rate-limit responses", async () => {
       },
       async () => {
         await assert.rejects(
-          generateRoundTripRoute(0, 0, 1_000, "test-key"),
+          generateRoundTripRoute(0, 0, 1_000, "walking", "test-key"),
           (error) => {
             assert.ok(error instanceof RouteServiceError);
             assert.equal(error.kind, kind);
@@ -279,7 +315,7 @@ test("does not repeat requests for an unroutable fixed start point", async () =>
     },
     async () => {
       await assert.rejects(
-        generateRoundTripRoute(0, 0, 1_000, "test-key"),
+        generateRoundTripRoute(0, 0, 1_000, "walking", "test-key"),
         (error) =>
           error instanceof RouteServiceError &&
           error.kind === "invalid-start-location",
@@ -302,7 +338,7 @@ test("treats an ORS point-not-found 404 as an invalid start without retrying", a
     },
     async () => {
       await assert.rejects(
-        generateRoundTripRoute(53.956, 2.911, 1_000, "test-key"),
+        generateRoundTripRoute(53.956, 2.911, 1_000, "walking", "test-key"),
         (error) =>
           error instanceof RouteServiceError &&
           error.kind === "invalid-start-location",
@@ -323,7 +359,7 @@ test("stops after one transient retry for 500, 502 and 504 failures", async () =
       },
       async () => {
         await assert.rejects(
-          generateRoundTripRoute(0, 0, 1_000, "test-key"),
+          generateRoundTripRoute(0, 0, 1_000, "walking", "test-key"),
           (error) =>
             error instanceof RouteServiceError && error.kind === "unavailable",
         );
@@ -340,11 +376,51 @@ test("stops after one transient retry for 500, 502 and 504 failures", async () =
     },
     async () => {
       await assert.rejects(
-        generateRoundTripRoute(0, 0, 1_000, "test-key"),
+        generateRoundTripRoute(0, 0, 1_000, "walking", "test-key"),
         (error) =>
           error instanceof RouteServiceError && error.kind === "unavailable",
       );
     },
   );
   assert.equal(blockedCalls, 0);
+});
+
+test("routes each pace on a matching ORS profile", async () => {
+  // Let the circuit breaker opened by the previous test close again.
+  const originalNow = Date.now;
+  Date.now = () => originalNow() + 60_000;
+  const requests = {};
+  try {
+    for (const pace of ["walking", "running", "cycling"]) {
+      const capture = async (url, { body }) => {
+        const { options } = JSON.parse(body);
+        (requests[pace] ??= []).push([url.split("/").at(-2), options]);
+        return routeResponse();
+      };
+      await withMockedFetch(capture, async () => {
+        await generateRoundTripRoute(0, 0, 1_000, pace, "test-key");
+        await generateRectangleRoute(0, 0, 1_000, pace, "test-key");
+        await generateWaypointRoute(
+          [
+            [0, 0],
+            [0.002, 0.002],
+            [0, 0],
+          ],
+          pace,
+          "test-key",
+        );
+      });
+    }
+  } finally {
+    Date.now = originalNow;
+  }
+
+  const profiles = (pace) => requests[pace].map(([profile]) => profile);
+  assert.deepEqual(profiles("walking"), Array(3).fill("foot-hiking"));
+  assert.deepEqual(profiles("running"), Array(3).fill("foot-walking"));
+  assert.deepEqual(profiles("cycling"), Array(3).fill("cycling-regular"));
+  for (const [, options] of requests.cycling) {
+    assert.deepEqual(options.avoid_features, ["ferries", "steps"]);
+    assert.equal(options.profile_params, undefined);
+  }
 });

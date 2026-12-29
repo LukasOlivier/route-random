@@ -16,7 +16,7 @@ interface RouteLengthFieldsProps {
   disabled: boolean;
 }
 
-/** Asks for a distance, or for a duration and pace, depending on the mode. */
+/** Asks for an activity and, depending on the mode, a distance or duration. */
 export default function RouteLengthFields({
   disabled,
 }: RouteLengthFieldsProps) {
@@ -34,10 +34,12 @@ export default function RouteLengthFields({
       })),
     );
 
+  // The assumed speed only matters when converting a duration to a distance.
+  const showSpeed = mode === Mode.TIME;
   const paceOptions = [
-    { value: Pace.WALKING, label: t("walkingPace") },
-    { value: Pace.RUNNING, label: t("runningPace") },
-    { value: Pace.CYCLING, label: t("cyclingPace") },
+    { value: Pace.WALKING, label: t(showSpeed ? "walkingPace" : "walking") },
+    { value: Pace.RUNNING, label: t(showSpeed ? "runningPace" : "running") },
+    { value: Pace.CYCLING, label: t(showSpeed ? "cyclingPace" : "cycling") },
   ];
 
   const paceItems = paceOptions.map((pace) => (
@@ -50,36 +52,36 @@ export default function RouteLengthFields({
     </option>
   ));
 
-  return mode === Mode.DISTANCE ? (
-    <div>
-      <label htmlFor="distance" className="block text-sm font-medium mb-1">
-        {t("desiredDistance")}
-      </label>
-      <div className="relative">
-        <Ruler className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-        <input
-          id="distance"
-          name="distance"
-          type="number"
-          inputMode="decimal"
-          enterKeyHint="done"
-          step="0.1"
-          min="0.1"
-          value={distance}
-          disabled={disabled}
-          onChange={(e) => {
-            setDistance(e.target.value);
-          }}
-          onKeyDown={blurOnEnter}
-          onFocus={scrollIntoViewOnFocus}
-          placeholder={t("distancePlaceholder")}
-          className={inputClassName}
-          required
-        />
+  const lengthField =
+    mode === Mode.DISTANCE ? (
+      <div>
+        <label htmlFor="distance" className="block text-sm font-medium mb-1">
+          {t("desiredDistance")}
+        </label>
+        <div className="relative">
+          <Ruler className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <input
+            id="distance"
+            name="distance"
+            type="number"
+            inputMode="decimal"
+            enterKeyHint="done"
+            step="0.1"
+            min="0.1"
+            value={distance}
+            disabled={disabled}
+            onChange={(e) => {
+              setDistance(e.target.value);
+            }}
+            onKeyDown={blurOnEnter}
+            onFocus={scrollIntoViewOnFocus}
+            placeholder={t("distancePlaceholder")}
+            className={inputClassName}
+            required
+          />
+        </div>
       </div>
-    </div>
-  ) : (
-    <div className="flex flex-col gap-2">
+    ) : (
       <div>
         <label htmlFor="time" className="block text-sm font-medium mb-1">
           {t("desiredDuration")}
@@ -106,9 +108,14 @@ export default function RouteLengthFields({
           />
         </div>
       </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-2">
+      {lengthField}
       <div>
         <label htmlFor="pace" className="block text-sm font-medium mb-1 ">
-          {t("pace")}
+          {t("activity")}
         </label>
         <select
           className={selectClassName}

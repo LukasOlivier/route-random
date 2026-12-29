@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { Mode, Pace } from "@/types/route";
+import { isValidPace, Mode, Pace } from "@/types/route";
 import {
   updateSearchParams,
   syncStartLocationToParams,
@@ -45,12 +45,6 @@ const defaultFormData: RouteFormData = {
 
 const isValidMode = (value: unknown): value is Mode => {
   return value === Mode.DISTANCE || value === Mode.TIME;
-};
-
-const isValidPace = (value: unknown): value is Pace => {
-  return (
-    value === Pace.WALKING || value === Pace.RUNNING || value === Pace.CYCLING
-  );
 };
 
 const syncFormDataToParams = (state: PersistedRouteFormData) => {

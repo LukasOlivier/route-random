@@ -15,6 +15,8 @@ export interface OrsDirectionsResponse {
   }>;
 }
 
+export type OrsProfile = "foot-hiking" | "foot-walking" | "cycling-regular";
+
 export type RouteType = "roundTrip" | "rectangle" | "waypoints";
 
 /** A routed path as returned by ORS. */

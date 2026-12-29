@@ -5,12 +5,12 @@ import {
   isTransientOrsStatus,
   RouteServiceError,
 } from "./orsErrors";
-import type { OrsDirectionsResponse } from "./orsTypes";
+import type { OrsDirectionsResponse, OrsProfile } from "./orsTypes";
 
 const logger = getLogger("orsClient");
 
-const ORS_API_URL =
-  "https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson";
+const ORS_DIRECTIONS_URL =
+  "https://api.heigit.org/openrouteservice/v2/directions";
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_ATTEMPTS = 2;
 const RETRY_DELAY_MS = 300;
@@ -28,10 +28,11 @@ function waitBeforeRetry(): Promise<void> {
 }
 
 async function sendRequest(
+  profile: OrsProfile,
   requestBody: object,
   apiKey: string,
 ): Promise<OrsDirectionsResponse> {
-  const response = await fetch(ORS_API_URL, {
+  const response = await fetch(`${ORS_DIRECTIONS_URL}/${profile}/geojson`, {
     method: "POST",
     headers: {
       Accept: "application/geo+json, application/json",
@@ -60,6 +61,7 @@ function isTransientFailure(error: unknown): boolean {
 }
 
 export async function requestOrsRoute(
+  profile: OrsProfile,
   requestBody: object,
   apiKey: string,
 ): Promise<OrsDirectionsResponse> {
@@ -72,7 +74,7 @@ export async function requestOrsRoute(
 
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const data = await sendRequest(requestBody, apiKey);
+      const data = await sendRequest(profile, requestBody, apiKey);
       circuitBreaker.recordSuccess();
       return data;
     } catch (error) {

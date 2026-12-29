@@ -60,13 +60,19 @@ function generateRoute(
   apiKey: string,
 ): Promise<RouteResponse> {
   if (request.kind === "waypoints") {
-    return generateWaypointRoute(request.waypoints, apiKey);
+    return generateWaypointRoute(request.waypoints, request.pace, apiKey);
   }
 
   const [lng, lat] = request.start;
   const generateLoop =
     routeType === "rectangle" ? generateRectangleRoute : generateRoundTripRoute;
-  return generateLoop(lat, lng, request.distanceKm * 1000, apiKey);
+  return generateLoop(
+    lat,
+    lng,
+    request.distanceKm * 1000,
+    request.pace,
+    apiKey,
+  );
 }
 
 function saveRun(routeType: RouteType, payload: Record<string, unknown>) {
