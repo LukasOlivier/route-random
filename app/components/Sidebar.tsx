@@ -135,7 +135,7 @@ export default function Sidebar({ isMobile }: SidebarProps) {
               alt="Discord"
               width={24}
               height={24}
-              className="invert"
+              className="dark:invert"
             />
           </Link>
           <Link
@@ -150,7 +150,7 @@ export default function Sidebar({ isMobile }: SidebarProps) {
               alt="GitHub"
               width={24}
               height={24}
-              className="invert"
+              className="dark:invert"
             />
           </Link>
         </div>
