@@ -55,6 +55,7 @@ export function useRouteFromUrl() {
         }
 
         const data = await response.json();
+        if (controller.signal.aborted) return;
 
         if (data.success && data.route) {
           setGeneratedRoute({
@@ -73,7 +74,11 @@ export function useRouteFromUrl() {
     };
 
     void loadRouteFromUrl();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      // The aborted request won't clear this, and the next run may not load.
+      setIsLoading(false);
+    };
   }, [generatedRoute, setGeneratedRoute, setRouteId]);
 
   return { isLoading };
