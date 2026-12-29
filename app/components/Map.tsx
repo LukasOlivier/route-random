@@ -215,25 +215,18 @@ const Map = () => {
 
         {routeSegments && (
           <>
-            {routeSegments.normalSegments.map((segment, index) => (
-              <Polyline
-                key={`normal-${index}`}
-                positions={segment}
-                color="#3388ff"
-                weight={4}
-                opacity={0.8}
-              />
-            ))}
-
-            {routeSegments.overlappingSegments.map((segment, index) => (
-              <Polyline
-                key={`overlap-${index}`}
-                positions={segment}
-                color="#ff0000"
-                weight={5}
-                opacity={0.9}
-              />
-            ))}
+            <Polyline
+              positions={routeSegments.normalSegments}
+              color="#3388ff"
+              weight={4}
+              opacity={0.8}
+            />
+            <Polyline
+              positions={routeSegments.overlappingSegments}
+              color="#ff0000"
+              weight={5}
+              opacity={0.9}
+            />
           </>
         )}
 
