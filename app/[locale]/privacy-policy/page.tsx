@@ -1,15 +1,37 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { setRequestLocale } from "next-intl/server";
+import type { Locale } from "@/i18n/locales";
+import { Link } from "@/i18n/navigation";
+import { pageMetadata } from "@/app/utils/seo";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Route Random",
-  description:
-    "Privacy policy for Route Random, describing how location, route, feedback, and analytics data are handled.",
-};
+interface PrivacyPolicyProps {
+  params: Promise<{ locale: Locale }>;
+}
 
-export default function PrivacyPolicyPage() {
+export async function generateMetadata({
+  params,
+}: PrivacyPolicyProps): Promise<Metadata> {
+  const { locale } = await params;
+  return pageMetadata({
+    locale,
+    path: "/privacy-policy",
+    translated: false,
+    title: "Privacy Policy | Route Random",
+    description:
+      "Privacy policy for Route Random, describing how location, route, feedback, and analytics data are handled.",
+  });
+}
+
+export default async function PrivacyPolicyPage({
+  params,
+}: PrivacyPolicyProps) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   return (
-    <main className="min-h-screen bg-gray-100 px-4 py-10 text-gray-900 dark:bg-gray-900 dark:text-gray-100 md:px-8">
+    <main
+      lang="en"
+      className="min-h-screen bg-gray-100 px-4 py-10 text-gray-900 dark:bg-gray-900 dark:text-gray-100 md:px-8"
+    >
       <section className="mx-auto max-w-3xl rounded-xl bg-white p-6 shadow-sm dark:bg-gray-800 md:p-8">
         <h1 className="text-3xl font-semibold">Privacy Policy</h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">

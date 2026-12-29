@@ -3,8 +3,6 @@
 import { Footprints } from "lucide-react";
 import SidebarForm from "./SidebarForm";
 import { useTranslations, useLocale } from "next-intl";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import Select from "react-select";
 import type { OnChangeValue } from "react-select";
 import ReactCountryFlag from "react-country-flag";
@@ -14,16 +12,24 @@ interface SidebarProps {
   isMobile: boolean;
 }
 
-import { languageOptions, type LanguageOption } from "@/i18n/locales";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import {
+  languageOptions,
+  type LanguageOption,
+  type Locale,
+} from "@/i18n/locales";
 
 export default function Sidebar({ isMobile }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const locale = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
 
-  const handleLanguageChange = (newLocale: string) => {
-    document.cookie = `locale=${newLocale}; path=/; max-age=31536000`;
-    router.refresh();
+  const handleLanguageChange = (newLocale: Locale) => {
+    // Keep the query string: it holds the form values and the open route.
+    router.replace(`${pathname}${window.location.search}`, {
+      locale: newLocale,
+    });
   };
 
   return (
@@ -33,10 +39,13 @@ export default function Sidebar({ isMobile }: SidebarProps) {
       )}
       <header>
         <div className="flex items-base lg:justify-between gap-2 mb-1 flex-wrap">
-          <h2 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-black">
-            <Footprints size={24} />
-            {t("title")}
-          </h2>
+          <h1 className="dark:text-white text-black">
+            <span className="text-2xl font-bold flex items-center gap-2">
+              <Footprints size={24} />
+              {t("title")}
+            </span>{" "}
+            <span className="block text-sm font-medium">{t("tagline")}</span>
+          </h1>
 
           <div className="w-full xl:w-fit">
             <Select
@@ -94,7 +103,7 @@ export default function Sidebar({ isMobile }: SidebarProps) {
           </div>
         </div>
 
-        <h2 className="text-sm text-extra my-2">
+        <p className="text-sm text-extra my-2">
           {t("subtitle")}{" "}
           <a
             className="underline"
@@ -103,15 +112,15 @@ export default function Sidebar({ isMobile }: SidebarProps) {
           >
             {t("authorLink")}
           </a>
-        </h2>
+        </p>
       </header>
 
       <SidebarForm />
 
       <footer className="mt-auto text-xs text-extra leading-relaxed space-y-2">
-        <h3 className="text-sm font-medium dark:text-gray-300 mb-2 text-gray-800">
+        <h2 className="text-sm font-medium dark:text-gray-300 mb-2 text-gray-800">
           {t("aboutTitle")}
-        </h3>
+        </h2>
         <p>{t("aboutDescription1")}</p>
         <p>{t("aboutDescription2")}</p>
         <nav className="mb-4">
@@ -123,7 +132,7 @@ export default function Sidebar({ isMobile }: SidebarProps) {
           </Link>
         </nav>
         <div className="flex items-center gap-3 mb-4 justify-end">
-          <Link
+          <a
             href="https://discord.gg/nnQGn86K2n"
             target="_blank"
             rel="noopener noreferrer"
@@ -137,8 +146,8 @@ export default function Sidebar({ isMobile }: SidebarProps) {
               height={24}
               className="dark:invert"
             />
-          </Link>
-          <Link
+          </a>
+          <a
             href="https://github.com/LukasOlivier/route-random"
             target="_blank"
             rel="noopener noreferrer"
@@ -152,7 +161,7 @@ export default function Sidebar({ isMobile }: SidebarProps) {
               height={24}
               className="dark:invert"
             />
-          </Link>
+          </a>
         </div>
       </footer>
     </>

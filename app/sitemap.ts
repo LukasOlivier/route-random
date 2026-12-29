@@ -1,18 +1,23 @@
-import { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
+import { defaultLocale, locales } from "../i18n/locales";
+import { guides } from "./utils/guides";
+import { languageAlternates, localizedUrl } from "./utils/seo";
+
+const translatedPaths = ["/", "/about"];
+const englishPaths = [
+  "/guides",
+  ...Object.values(guides).map((guide) => guide.path),
+  "/privacy-policy",
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    {
-      url: "https://route-random.lukasolivier.be",
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 1,
-    },
-    {
-      url: "https://route-random.lukasolivier.be/privacy-policy",
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
+    ...translatedPaths.flatMap((path) =>
+      locales.map((locale) => ({
+        url: localizedUrl(locale, path),
+        alternates: { languages: languageAlternates(path) },
+      })),
+    ),
+    ...englishPaths.map((path) => ({ url: localizedUrl(defaultLocale, path) })),
   ];
 }

@@ -12,13 +12,7 @@
   "lang": "en",
   "dir": "ltr",
   "id": "route-random",
-  "categories": [
-    "fitness",
-    "health",
-    "health &amp; fitness",
-    "travel",
-    "utilities"
-  ],
+  "categories": ["fitness", "health", "travel", "utilities"],
   "icons": [
     {
       "src": "/icon.png",

@@ -1,6 +1,13 @@
 {
+  "Metadata": {
+    "homeTitle": "Generator tras biegowych, spacerowych i rowerowych | Route Random",
+    "homeDescription": "Wygeneruj losową pętlę do biegania, spaceru lub jazdy na rowerze z dowolnego miejsca. Wybierz dystans lub czas i pobierz GPX. Za darmo, bez konta.",
+    "aboutTitle": "O Route Random: jak działa generator tras",
+    "aboutDescription": "Dlaczego Lukas stworzył Route Random, jak powstają pętle biegowe, spacerowe i rowerowe oraz z jakich otwartych map korzysta aplikacja."
+  },
   "Sidebar": {
     "title": "Route Random",
+    "tagline": "Generator losowych tras",
     "subtitle": "Projekt stworzony przez",
     "authorLink": "Lukas Olivier",
     "aboutTitle": "O Route Random",
@@ -118,11 +125,12 @@
     "pleaseWait": "Proszę czekać..."
   },
   "SeoSection": {
-    "heading": "Route Random | Darmowy generator tras biegowych i spacerowych",
+    "heading": "O Route Random: jak działa generator tras",
     "paragraph1": "Cześć, jestem Lukas. Dużo biegam i znudziło mi się powtarzanie tych samych pętli co tydzień. Dlatego stworzyłem Route Random: prosty generator tras, który tworzy losowe trasy pętelkowe na podstawie dystansu i punktu startowego. Możesz wyszukać adres lub kliknąć na mapie, a w kilka sekund otrzymasz nową pętlę, która zwykle prowadzi z powrotem blisko miejsca startu.",
-    "paragraph2": "Aplikacja jest celowo praktyczna. Możesz przełączać tryby między dystansem a czasem, wybrać spacer, bieg lub jazdę na rowerze oraz dostosować trasę, jeśli chcesz większej kontroli. Gdy trasa wygląda dobrze, możesz wyeksportować ją jako GPX lub GeoJSON i użyć w Garmin, Strava lub praktycznie każdej aplikacji treningowej.",
+    "paragraph2": "Aplikacja jest celowo praktyczna. Możesz przełączać tryby między dystansem a czasem, wybrać spacer, bieg lub jazdę na rowerze oraz dostosować trasę, jeśli chcesz większej kontroli. Gdy trasa wygląda dobrze, możesz wyeksportować ją jako GPX i użyć w Garmin, Strava lub praktycznie każdej aplikacji treningowej.",
     "paragraph3": "Początkowo zrobiłem to dla siebie, ale postanowiłem się tym podzielić, bo może się przydać innym biegaczom i spacerowiczom. Pod spodem używam OpenStreetMap, Leaflet i OpenRouteService. Jeśli chcesz spróbować lub udostępnić znajomemu, wszystkie linki są poniżej.",
     "exploreTitle": "Przydatne linki",
+    "linkGuides": "Poradniki o bieganiu i GPX (po angielsku)",
     "linkPrivacy": "Polityka prywatności",
     "linkSitemap": "Mapa witryny (XML)",
     "linkRobots": "Robots.txt",

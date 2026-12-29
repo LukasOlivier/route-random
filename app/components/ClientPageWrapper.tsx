@@ -104,7 +104,8 @@ export default function ClientPageWrapper({
       </div>
 
       {!isFullscreen && (
-        <div className="w-full flex justify-center fixed top-4 left-1/2 lg:left-[62.5%] -translate-x-1/2 z-1000 items-center gap-2">
+        // Full width, so let clicks through to the sidebar underneath.
+        <div className="pointer-events-none w-full flex justify-center fixed top-4 left-1/2 lg:left-[62.5%] -translate-x-1/2 z-1000 items-center gap-2">
           {children}
         </div>
       )}

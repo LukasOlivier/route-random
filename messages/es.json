@@ -1,6 +1,13 @@
 {
+  "Metadata": {
+    "homeTitle": "Generador de rutas para correr, caminar y ciclismo | Route Random",
+    "homeDescription": "Crea una ruta circular aleatoria para correr, caminar o ir en bici desde cualquier punto. Elige distancia o tiempo y expórtala en GPX. Gratis y sin cuenta.",
+    "aboutTitle": "Acerca de Route Random: cómo funciona el generador de rutas",
+    "aboutDescription": "Por qué Lukas creó Route Random, cómo genera rutas circulares para correr, caminar e ir en bici, y qué servicios de mapas abiertos utiliza."
+  },
   "Sidebar": {
     "title": "Route Random",
+    "tagline": "Generador de rutas aleatorias",
     "subtitle": "Un proyecto creado por",
     "authorLink": "Lukas Olivier",
     "aboutTitle": "Acerca de Route Random",
@@ -118,11 +125,12 @@
     "pleaseWait": "Por favor, espera..."
   },
   "SeoSection": {
-    "heading": "Route Random | Generador gratuito de rutas para correr y caminar",
+    "heading": "Acerca de Route Random: cómo funciona el generador de rutas",
     "paragraph1": "Hola, soy Lukas. Corro mucho y me cansé de repetir los mismos circuitos cada semana. Por eso creé Route Random: un sencillo generador de rutas de carrera que crea rutas circulares aleatorias según tu distancia y punto de partida. Puedes buscar una dirección o hacer clic en el mapa, y en unos segundos obtienes un nuevo recorrido que normalmente te devuelve cerca de donde empezaste.",
-    "paragraph2": "Mantuve la aplicación práctica a propósito. Puedes alternar entre distancia y tiempo, elegir entre caminar, correr o ir en bicicleta, y ajustar tu ruta si quieres más control. Cuando la ruta te parezca bien, puedes exportarla como GPX o GeoJSON y usarla en Garmin, Strava o prácticamente cualquier aplicación o reloj de fitness. Sin registro obligatorio, sin configuración interminable y sin rastreo invasivo; solo una forma rápida de encontrar nuevos caminos cuando tu ruta habitual se vuelve aburrida.",
+    "paragraph2": "Mantuve la aplicación práctica a propósito. Puedes alternar entre distancia y tiempo, elegir entre caminar, correr o ir en bicicleta, y ajustar tu ruta si quieres más control. Cuando la ruta te parezca bien, puedes exportarla como GPX y usarla en Garmin, Strava o prácticamente cualquier aplicación o reloj de fitness. Sin registro obligatorio, sin configuración interminable y sin rastreo invasivo; solo una forma rápida de encontrar nuevos caminos cuando tu ruta habitual se vuelve aburrida.",
     "paragraph3": "Originalmente lo hice para mí, pero decidí compartirlo porque otros corredores y caminantes podrían encontrarlo útil también. Bajo el capó utiliza OpenStreetMap, Leaflet y OpenRouteService. Si quieres probarlo o compartirlo con un amigo, todos los enlaces están abajo.",
     "exploreTitle": "Enlaces útiles",
+    "linkGuides": "Guías sobre correr y GPX (en inglés)",
     "linkPrivacy": "Política de privacidad",
     "linkSitemap": "Mapa del sitio XML",
     "linkRobots": "Robots.txt",

@@ -1,8 +1,30 @@
-import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ChevronLeft } from "lucide-react";
+import type { Locale } from "@/i18n/locales";
+import { Link } from "@/i18n/navigation";
+import { pageMetadata } from "@/app/utils/seo";
 
-export default async function About() {
+interface AboutProps {
+  params: Promise<{ locale: Locale }>;
+}
+
+export async function generateMetadata({
+  params,
+}: AboutProps): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Metadata" });
+  return pageMetadata({
+    locale,
+    path: "/about",
+    title: t("aboutTitle"),
+    description: t("aboutDescription"),
+  });
+}
+
+export default async function About({ params }: AboutProps) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations("SeoSection");
   const shareTweetText = encodeURIComponent(t("shareTweetText"));
 
@@ -36,6 +58,11 @@ export default async function About() {
             {t("exploreTitle")}
           </h2>
           <ul className="mt-3 space-y-2 text-base text-gray-700 dark:text-gray-300">
+            <li>
+              <Link className="underline" href="/guides">
+                {t("linkGuides")}
+              </Link>
+            </li>
             <li>
               <Link className="underline" href="/privacy-policy">
                 {t("linkPrivacy")}

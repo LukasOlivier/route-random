@@ -1,6 +1,13 @@
 {
+  "Metadata": {
+    "homeTitle": "Routen-Generator zum Laufen, Gehen und Radfahren | Route Random",
+    "homeDescription": "Erstelle eine zufällige Lauf-, Geh- oder Radrunde ab jedem Startpunkt. Distanz oder Zeit wählen und als GPX exportieren. Kostenlos und ohne Konto.",
+    "aboutTitle": "Über Route Random: So funktioniert der Routen-Generator",
+    "aboutDescription": "Warum Lukas Route Random entwickelt hat, wie es Rundstrecken zum Laufen, Gehen und Radfahren erstellt und welche offenen Kartendienste es nutzt."
+  },
   "Sidebar": {
     "title": "Route Random",
+    "tagline": "Zufallsrouten-Generator",
     "subtitle": "Ein Projekt von",
     "authorLink": "Lukas Olivier",
     "aboutTitle": "Über Route Random",
@@ -118,11 +125,12 @@
     "pleaseWait": "Bitte warten..."
   },
   "SeoSection": {
-    "heading": "Route Random | Kostenloser Routen-Generator zum Laufen und Spazierengehen",
+    "heading": "Über Route Random: So funktioniert der Routen-Generator",
     "paragraph1": "Hallo, ich bin Lukas. Ich laufe viel und hatte es satt, jede Woche dieselben Runden zu drehen. Deshalb habe ich Route Random entwickelt: einen einfachen Laufrouten-Generator, der zufällige Rundstrecken basierend auf deiner Distanz und deinem Startpunkt erstellt. Du kannst eine Adresse suchen oder auf die Karte klicken, und in wenigen Sekunden erhältst du eine neue Runde, die dich meist wieder in die Nähe deines Ausgangspunkts bringt.",
-    "paragraph2": "Ich habe die App bewusst praktisch gehalten. Du kannst zwischen Distanz und Zeit wechseln, Gehen, Laufen oder Radfahren auswählen und deine Route anpassen, wenn du mehr Kontrolle möchtest. Wenn die Route gut aussieht, kannst du sie als GPX oder GeoJSON exportieren und in Garmin, Strava oder praktisch jeder Fitness-App oder -Uhr verwenden. Keine Pflichtregistrierung, kein endloses Einrichten und kein nerviges Tracking – nur ein schneller Weg, neue Strecken zu finden, wenn deine übliche Route langweilig wird.",
+    "paragraph2": "Ich habe die App bewusst praktisch gehalten. Du kannst zwischen Distanz und Zeit wechseln, Gehen, Laufen oder Radfahren auswählen und deine Route anpassen, wenn du mehr Kontrolle möchtest. Wenn die Route gut aussieht, kannst du sie als GPX exportieren und in Garmin, Strava oder praktisch jeder Fitness-App oder -Uhr verwenden. Keine Pflichtregistrierung, kein endloses Einrichten und kein nerviges Tracking – nur ein schneller Weg, neue Strecken zu finden, wenn deine übliche Route langweilig wird.",
     "paragraph3": "Ursprünglich habe ich das für mich selbst entwickelt, aber ich habe mich entschieden, es zu teilen, weil andere Läufer und Spaziergänger es vielleicht auch nützlich finden. Im Hintergrund verwendet es OpenStreetMap, Leaflet und OpenRouteService. Wenn du es ausprobieren oder mit einem Freund teilen möchtest, findest du alle Links unten.",
     "exploreTitle": "Nützliche Links",
+    "linkGuides": "Anleitungen zu Laufen und GPX (Englisch)",
     "linkPrivacy": "Datenschutzrichtlinie",
     "linkSitemap": "XML-Sitemap",
     "linkRobots": "Robots.txt",

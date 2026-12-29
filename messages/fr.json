@@ -1,6 +1,13 @@
 {
+  "Metadata": {
+    "homeTitle": "Générateur de parcours : course, marche et vélo | Route Random",
+    "homeDescription": "Créez une boucle aléatoire de course, de marche ou de vélo depuis n'importe quel point de départ. Choisissez une distance ou une durée, exportez en GPX. Gratuit, sans compte.",
+    "aboutTitle": "À propos de Route Random : comment fonctionne le générateur",
+    "aboutDescription": "Pourquoi Lukas a créé Route Random, comment l'application génère des boucles de course, de marche et de vélo, et quels services de cartes ouverts elle utilise."
+  },
   "Sidebar": {
     "title": "Route Random",
+    "tagline": "Générateur d'itinéraires aléatoires",
     "subtitle": "Un projet créé par",
     "authorLink": "Lukas Olivier",
     "aboutTitle": "À propos de Route Random",
@@ -118,11 +125,12 @@
     "pleaseWait": "Veuillez patienter..."
   },
   "SeoSection": {
-    "heading": "Route Random | Générateur d'itinéraires de course et de marche gratuit",
+    "heading": "À propos de Route Random : comment fonctionne le générateur",
     "paragraph1": "Bonjour, je m'appelle Lukas. Je cours beaucoup et j'en avais assez de répéter les mêmes boucles chaque semaine. C'est pourquoi j'ai créé Route Random : un générateur d'itinéraires de course simple qui crée des parcours circulaires aléatoires en fonction de votre distance et de votre point de départ. Vous pouvez rechercher une adresse ou cliquer sur la carte, et en quelques secondes vous obtenez une nouvelle boucle qui vous ramène généralement près de votre point de départ.",
-    "paragraph2": "J'ai voulu garder l'application pratique. Vous pouvez alterner entre distance et temps, choisir marche, course ou vélo, et ajuster votre itinéraire si vous souhaitez plus de contrôle. Quand le parcours vous convient, vous pouvez l'exporter en GPX ou GeoJSON et l'utiliser dans Garmin, Strava ou presque n'importe quelle application ou montre de fitness. Pas d'inscription obligatoire, pas de configuration interminable, pas de suivi intrusif — juste un moyen rapide de trouver de nouveaux chemins quand votre parcours habituel vous ennuie.",
+    "paragraph2": "J'ai voulu garder l'application pratique. Vous pouvez alterner entre distance et temps, choisir marche, course ou vélo, et ajuster votre itinéraire si vous souhaitez plus de contrôle. Quand le parcours vous convient, vous pouvez l'exporter en GPX et l'utiliser dans Garmin, Strava ou presque n'importe quelle application ou montre de fitness. Pas d'inscription obligatoire, pas de configuration interminable, pas de suivi intrusif — juste un moyen rapide de trouver de nouveaux chemins quand votre parcours habituel vous ennuie.",
     "paragraph3": "J'ai d'abord créé cette application pour moi-même, mais j'ai décidé de la partager car d'autres coureurs et marcheurs pourraient la trouver utile. En coulisses, elle utilise OpenStreetMap, Leaflet et OpenRouteService. Si vous souhaitez l'essayer ou la partager avec un ami, tous les liens sont ci-dessous.",
     "exploreTitle": "Liens utiles",
+    "linkGuides": "Guides course à pied et GPX (en anglais)",
     "linkPrivacy": "Politique de confidentialité",
     "linkSitemap": "Plan du site XML",
     "linkRobots": "Robots.txt",

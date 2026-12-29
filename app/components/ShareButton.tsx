@@ -22,7 +22,10 @@ function ShareButtonContent() {
     }
 
     isSharingRef.current = true;
-    const url = window.location.href;
+    // Without a language prefix, the link opens in the recipient's language.
+    const sharedUrl = new URL(window.location.href);
+    sharedUrl.pathname = "/";
+    const url = sharedUrl.href;
 
     try {
       if (navigator.share) {

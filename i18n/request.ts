@@ -1,6 +1,7 @@
-import { cookies, headers } from "next/headers";
+import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
-import { resolveLocale, type Locale } from "./locales";
+import type { Locale } from "./locales";
+import { routing } from "./routing";
 
 const messages = {
   en: () => import("../messages/en.json"),
@@ -11,11 +12,10 @@ const messages = {
   pl: () => import("../messages/pl.json"),
 } satisfies Record<Locale, () => Promise<{ default: unknown }>>;
 
-export default getRequestConfig(async () => {
-  const [store, headersList] = await Promise.all([cookies(), headers()]);
-  const locale = resolveLocale(
-    store.get("locale")?.value,
-    headersList.get("accept-language"),
-  );
+export default getRequestConfig(async ({ requestLocale }) => {
+  const requested = await requestLocale;
+  const locale = hasLocale(routing.locales, requested)
+    ? requested
+    : routing.defaultLocale;
   return { locale, messages: (await messages[locale]()).default };
 });

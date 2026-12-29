@@ -1,6 +1,13 @@
 {
+  "Metadata": {
+    "homeTitle": "Random Route Generator for Running, Walking & Cycling | Route Random",
+    "homeDescription": "Generate a random running, walking or cycling loop from any starting point. Pick a distance or time, then export it as GPX. Free, no account needed.",
+    "aboutTitle": "About Route Random: How the Route Generator Works",
+    "aboutDescription": "Why Lukas built Route Random, how it creates circular running, walking and cycling routes, and which open map services it uses."
+  },
   "Sidebar": {
     "title": "Route Random",
+    "tagline": "Random route generator",
     "subtitle": "A project made by",
     "authorLink": "Lukas Olivier",
     "aboutTitle": "About Route Random",
@@ -118,11 +125,12 @@
     "pleaseWait": "Please wait..."
   },
   "SeoSection": {
-    "heading": "Route Random | Free Running, Walking Route Generator",
+    "heading": "About Route Random: How the Route Generator Works",
     "paragraph1": "Hey, I am Lukas. I run a lot, and I got tired of repeating the same loops every week. That is why I built Route Random: a simple running route generator that creates random circular routes based on your distance and starting point. You can search an address or click on the map, and in a few seconds you get a fresh loop that usually brings you back close to where you started.",
-    "paragraph2": "I kept the app practical on purpose. You can switch between distance and time, choose walking, running, or cycling, and tweak your route if you want more control. When the route looks good, you can export it as GPX or GeoJSON and use it in Garmin, Strava, or pretty much any fitness app or watch. No account wall, no endless setup, and no creepy tracking, just a quick way to find new roads when your usual route feels boring.",
+    "paragraph2": "I kept the app practical on purpose. You can switch between distance and time, choose walking, running, or cycling, and tweak your route if you want more control. When the route looks good, you can export it as GPX and use it in Garmin, Strava, or pretty much any fitness app or watch. No account wall, no endless setup, and no creepy tracking, just a quick way to find new roads when your usual route feels boring.",
     "paragraph3": "I originally made this for myself, but I decided to share it because other runners and walkers might find it useful too. Under the hood it uses OpenStreetMap, Leaflet, and OpenRouteService. If you want to try it or share it with a friend, all the links are below.",
     "exploreTitle": "Useful links",
+    "linkGuides": "Running and GPX guides (English)",
     "linkPrivacy": "Privacy policy",
     "linkSitemap": "XML sitemap",
     "linkRobots": "Robots.txt",

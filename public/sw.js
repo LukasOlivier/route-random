@@ -1,9 +1,31 @@
-const CACHE_NAME = "route-random-shell-v1";
-const APP_SHELL = ["/", "/manifest.json", "/icon.png"];
+const CACHE_NAME = "route-random-shell-v2";
+const STATIC_ASSETS = ["/manifest.json", "/icon.png"];
+// The home page in every language. Keep in sync with i18n/locales.ts.
+const HOME_PATHS = ["/", "/nl", "/fr", "/de", "/es", "/pl"];
+
+// "/" can redirect to a localized URL. Browsers refuse to use a redirected
+// response for a navigation, so store a copy without the redirect flag.
+async function cacheHomePage(cache, response) {
+  if (!response.ok) return;
+  await cache.put(
+    "/",
+    new Response(await response.blob(), {
+      status: response.status,
+      headers: response.headers,
+    }),
+  );
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+    caches
+      .open(CACHE_NAME)
+      .then(async (cache) =>
+        Promise.all([
+          cache.addAll(STATIC_ASSETS),
+          cacheHomePage(cache, await fetch("/")),
+        ]),
+      ),
   );
   self.skipWaiting();
 });
@@ -37,8 +59,14 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const networkResponse = await fetch(request);
-          const cache = await caches.open(CACHE_NAME);
-          cache.put("/", networkResponse.clone());
+          if (HOME_PATHS.includes(url.pathname)) {
+            const homeResponse = networkResponse.clone();
+            event.waitUntil(
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cacheHomePage(cache, homeResponse)),
+            );
+          }
           return networkResponse;
         } catch {
           const cachedResponse = await caches.match("/");

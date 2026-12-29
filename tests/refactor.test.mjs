@@ -1,17 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveLocale } from "../i18n/locales.ts";
 import { updateSearchParams, isValidRouteId } from "../app/utils/urlParams.ts";
 import { requestGeneratedRoute } from "../app/services/routeClient.ts";
 import { serializeJsonLd } from "../app/utils/jsonLd.ts";
 import { useLocationStore } from "../stores/store.ts";
-
-test("locale selection validates cookies and supports every translated language", () => {
-  assert.equal(resolveLocale("fr", "nl-BE,nl;q=0.9"), "fr");
-  assert.equal(resolveLocale("../../private", "de-DE,de;q=0.9"), "de");
-  assert.equal(resolveLocale(undefined, "es-ES"), "es");
-  assert.equal(resolveLocale("invalid", "unknown"), "en");
-});
 
 test("URL updates preserve unrelated parameters and fragments, including when clearing a route", (t) => {
   let location = new URL("https://example.com/?route=old&distance=5#map");
