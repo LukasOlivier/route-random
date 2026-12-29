@@ -12,6 +12,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getValidatedEnv } from "@/lib/env";
 import AndroidAppInstallPrompt from "./components/AndroidAppInstallPrompt";
+import { serializeJsonLd } from "./utils/jsonLd";
 import "./globals.css";
 
 getValidatedEnv();
@@ -144,22 +145,22 @@ export default async function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteSchema) }}
         />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(breadcrumbListSchema),
+            __html: serializeJsonLd(breadcrumbListSchema),
           }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webpageSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(webpageSchema) }}
         />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(softwareApplicationSchema),
+            __html: serializeJsonLd(softwareApplicationSchema),
           }}
         />
       </head>

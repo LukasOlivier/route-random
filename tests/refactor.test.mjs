@@ -3,6 +3,7 @@ import test from "node:test";
 import { resolveLocale } from "../i18n/locales.ts";
 import { updateSearchParams, isValidRouteId } from "../app/utils/urlParams.ts";
 import { requestGeneratedRoute } from "../app/services/routeClient.ts";
+import { serializeJsonLd } from "../app/utils/jsonLd.ts";
 import { useLocationStore } from "../stores/store.ts";
 
 test("locale selection validates cookies and supports every translated language", () => {
@@ -81,4 +82,11 @@ test("blocked local storage does not prevent updating a user's location", (t) =>
   });
   useLocationStore.getState().setUserLocation([51, 4]);
   assert.deepEqual(useLocationStore.getState().userLocation, [51, 4]);
+});
+
+test("structured data cannot close its script tag and still parses", () => {
+  const data = { name: "</script><script>alert(1)</script> & more" };
+  const serialized = serializeJsonLd(data);
+  assert.doesNotMatch(serialized, /[<>&]/);
+  assert.deepEqual(JSON.parse(serialized), data);
 });
