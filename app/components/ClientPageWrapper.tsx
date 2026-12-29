@@ -9,6 +9,7 @@ import NotificationCenter from "./NotificationCenter";
 import MapWrapper from "./MapWrapper";
 import FeedbackWidget from "./FeedbackWidget";
 import { useFeedbackPrompt } from "@/app/hooks/useFeedbackPrompt";
+import { useLocationTracking } from "@/app/hooks/useLocationTracking";
 import { useRouteFromUrl } from "@/app/hooks/useRouteFromUrl";
 import { getLastRouteIdFromStorage, useLocationStore } from "@/stores/store";
 import { useRouteFormStore } from "@/stores";
@@ -24,6 +25,7 @@ export default function ClientPageWrapper({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const feedback = useFeedbackPrompt();
+  useLocationTracking();
 
   const generatedRoute = useLocationStore((s) => s.generatedRoute);
   const routeId = useLocationStore((s) => s.routeId);
@@ -103,7 +105,7 @@ export default function ClientPageWrapper({
 
         {isLoadingRoute ? (
           <div className="flex-1 flex items-center justify-center text-sm text-gray-500">
-            Loading route...
+            {t("loadingRoute")}
           </div>
         ) : (
           <MapWrapper />
@@ -135,9 +137,7 @@ export default function ClientPageWrapper({
           isNoFitFlow={feedback.context === "no-fit"}
           isGeneralFeedback={feedback.context === "general"}
           customTitle={
-            feedback.context === "no-fit"
-              ? "It seems like you can't find a fitting route... can we help?"
-              : undefined
+            feedback.context === "no-fit" ? t("noFitPrompt") : undefined
           }
           onClose={feedback.close}
         />

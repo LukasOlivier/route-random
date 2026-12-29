@@ -2,6 +2,7 @@
 
 import { Menu, MessageCircleMore, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useLocationStore } from "../../stores";
 import DownloadButton from "./DownloadButton";
 import FloatingButton from "./FloatingButton";
 import FullscreenButton from "./FullscreenButton";
@@ -28,6 +29,7 @@ export default function FloatingActions({
 }: FloatingActionsProps) {
   const t = useTranslations("Page");
   const feedbackT = useTranslations("Feedback");
+  const isTracking = useLocationStore((s) => s.isTrackingLocation);
 
   return (
     <div
@@ -72,6 +74,10 @@ export default function FloatingActions({
         >
           <MessageCircleMore size={20} />
         </FloatingButton>
+      )}
+      {/* Following stops when the map is moved, so keep a way back. */}
+      {!isSidebarOpen && isFullscreen && isTracking && (
+        <TrackUserLocationButton />
       )}
       {!isSidebarOpen && (
         <FullscreenButton

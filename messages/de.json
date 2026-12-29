@@ -80,7 +80,8 @@
     "locationAccessDenied": "Standortzugriff verweigert. Bitte aktiviere die Standortberechtigungen.",
     "locationServicesDisabled": "Die Standortdienste scheinen auf deinem Gerät deaktiviert zu sein. Aktiviere sie und versuche es erneut.",
     "locationUnavailable": "Standortinformationen nicht verfügbar.",
-    "locationTimeout": "Die Standortanfrage ist abgelaufen."
+    "locationTimeout": "Die Standortanfrage ist abgelaufen.",
+    "backToLocation": "Zurück zu meinem Standort"
   },
   "RouteGenerationNotifications": {
     "enterDistance": "Bitte gib eine Distanz ein",
@@ -110,7 +111,9 @@
   "Page": {
     "toggleMenu": "Menü ein-/ausblenden",
     "fullscreen": "Vollbild",
-    "exitFullscreen": "Vollbildmodus beenden"
+    "exitFullscreen": "Vollbildmodus beenden",
+    "loadingRoute": "Route wird geladen...",
+    "noFitPrompt": "Du findest anscheinend keine passende Route... können wir helfen?"
   },
   "GenerateRouteButton": {
     "generating": "Wird generiert...",
@@ -153,7 +156,9 @@
     "normalSegment": "Normale Route",
     "normalDescription": "Der Hauptteil deiner generierten Route.",
     "overlapSegment": "Überlappende Route",
-    "overlapDescription": "Ein Abschnitt, in dem deine Route hin und zurück führt. Eine perfekte Runde ist nicht immer möglich, daher musst du möglicherweise einen Abschnitt zweimal zurücklegen."
+    "overlapDescription": "Ein Abschnitt, in dem deine Route hin und zurück führt. Eine perfekte Runde ist nicht immer möglich, daher musst du möglicherweise einen Abschnitt zweimal zurücklegen.",
+    "direction": "Richtung",
+    "directionDescription": "Die Pfeile zeigen, in welche Richtung die Route verläuft."
   },
   "Feedback": {
     "feedbackPrompt": "Wie gefällt dir diese Route?",
@@ -177,5 +182,9 @@
   "SavedRoute": {
     "notFound": "Diese geteilte Route wurde nicht gefunden. Vielleicht wurde sie entfernt oder der Link ist unvollständig.",
     "loadFailed": "Die gespeicherte Route konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu."
+  },
+  "LocationSearch": {
+    "noResults": "Keine Orte gefunden. Ergänze eventuell eine Stadt.",
+    "failed": "Die Adresssuche funktioniert gerade nicht. Du kannst auch auf die Karte tippen, um einen Startpunkt zu wählen."
   }
 }

@@ -58,9 +58,9 @@ export default async function PrivacyPolicyPage({
             tracking only shows your position on the map in your browser.
           </li>
           <li>
-            Address searches are sent from your browser to OpenStreetMap
-            Nominatim to find matching places. Map images are loaded from
-            OpenStreetMap, which can see which area you are viewing.
+            Address searches are sent from your browser to Photon, a search
+            service run by komoot, to find matching places. Map images are
+            loaded from OpenStreetMap, which can see which area you are viewing.
           </li>
         </ul>
 
@@ -113,15 +113,17 @@ export default async function PrivacyPolicyPage({
 
         <h2 className="mt-8 text-xl font-semibold">Stored in your browser</h2>
         <p className="mt-3 leading-7">
-          Your browser remembers your last start location, your last saved
-          route, your language, and whether you dismissed the app install
-          prompt. You can remove this by clearing the site data in your browser.
+          Your browser remembers your last start location, a copy of your last
+          saved route so it also opens without a connection, your language, and
+          whether you dismissed the app install prompt. You can remove this by
+          clearing the site data in your browser.
         </p>
 
         <h2 className="mt-8 text-xl font-semibold">Third-party services</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-7">
           <li>OpenRouteService (route generation)</li>
-          <li>OpenStreetMap (map images) and Nominatim (address search)</li>
+          <li>OpenStreetMap (map images)</li>
+          <li>Photon by komoot (address search)</li>
           <li>Neon PostgreSQL (saved routes and route statistics)</li>
           <li>Upstash Redis (abuse prevention)</li>
           <li>Discord (feedback)</li>

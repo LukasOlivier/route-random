@@ -80,7 +80,8 @@
     "locationAccessDenied": "Location access denied. Please enable location permissions.",
     "locationServicesDisabled": "Location services seem to be off on your device. Turn them on and try again.",
     "locationUnavailable": "Location information unavailable.",
-    "locationTimeout": "Location request timed out."
+    "locationTimeout": "Location request timed out.",
+    "backToLocation": "Back to my location"
   },
   "RouteGenerationNotifications": {
     "enterDistance": "Please enter a distance",
@@ -110,7 +111,9 @@
   "Page": {
     "toggleMenu": "Toggle menu",
     "fullscreen": "Fullscreen",
-    "exitFullscreen": "Exit fullscreen"
+    "exitFullscreen": "Exit fullscreen",
+    "loadingRoute": "Loading route...",
+    "noFitPrompt": "It seems like you can't find a fitting route... can we help?"
   },
   "GenerateRouteButton": {
     "generating": "Generating...",
@@ -153,7 +156,9 @@
     "normalSegment": "Normal Route",
     "normalDescription": "The main part of your generated route.",
     "overlapSegment": "Overlapping Route",
-    "overlapDescription": "An overlapping section where your route goes back and forth. Sometimes a perfect loop isn't possible, so you may need to cover a section twice."
+    "overlapDescription": "An overlapping section where your route goes back and forth. Sometimes a perfect loop isn't possible, so you may need to cover a section twice.",
+    "direction": "Direction",
+    "directionDescription": "The arrows show which way to follow the route."
   },
   "Feedback": {
     "feedbackPrompt": "How's this route?",
@@ -177,5 +182,9 @@
   "SavedRoute": {
     "notFound": "This shared route could not be found. It may have been removed, or the link may be incomplete.",
     "loadFailed": "The saved route could not be loaded. Check your connection and reload the page."
+  },
+  "LocationSearch": {
+    "noResults": "No places found. Try adding a city.",
+    "failed": "Address search isn't working right now. You can also tap the map to choose a start."
   }
 }

@@ -99,13 +99,19 @@ export function useGeolocation() {
         return false;
       }
 
+      let hasPosition = false;
+
       const begin = (options: PositionOptions) => {
         stopWatching();
         watchIdRef.current = navigator.geolocation.watchPosition(
           (position) => {
+            hasPosition = true;
             onPosition([position.coords.latitude, position.coords.longitude]);
           },
           (error) => {
+            // The signal comes and goes, and the browser keeps trying.
+            if (hasPosition && error.code !== error.PERMISSION_DENIED) return;
+
             stopWatching();
             if (
               options.enableHighAccuracy &&

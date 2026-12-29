@@ -80,7 +80,8 @@
     "locationAccessDenied": "Locatietoegang geweigerd. Schakel locatiemachtigingen in.",
     "locationServicesDisabled": "Locatieservices lijken uit te staan op uw apparaat. Schakel ze in en probeer opnieuw.",
     "locationUnavailable": "Locatie-informatie niet beschikbaar.",
-    "locationTimeout": "Locatieverzoek verlopen."
+    "locationTimeout": "Locatieverzoek verlopen.",
+    "backToLocation": "Terug naar mijn locatie"
   },
   "RouteGenerationNotifications": {
     "enterDistance": "Voer een afstand in",
@@ -110,7 +111,9 @@
   "Page": {
     "toggleMenu": "Optiemenu tonen/verbergen",
     "fullscreen": "Volledig scherm",
-    "exitFullscreen": "Volledig scherm verlaten"
+    "exitFullscreen": "Volledig scherm verlaten",
+    "loadingRoute": "Route laden...",
+    "noFitPrompt": "Het lijkt erop dat je geen passende route vindt... kunnen we helpen?"
   },
   "GenerateRouteButton": {
     "generating": "Genereren...",
@@ -153,7 +156,9 @@
     "normalSegment": "Normale Route",
     "normalDescription": "Het belangrijkste deel van de gegenereerde route.",
     "overlapSegment": "Overlappende Route",
-    "overlapDescription": "Een overlappend deel waar je route heen en terug gaat. Soms is een perfecte lus niet mogelijk, dus het kan zijn dat je een stukje dubbel moet afleggen."
+    "overlapDescription": "Een overlappend deel waar je route heen en terug gaat. Soms is een perfecte lus niet mogelijk, dus het kan zijn dat je een stukje dubbel moet afleggen.",
+    "direction": "Richting",
+    "directionDescription": "De pijlen tonen in welke richting je de route volgt."
   },
   "Feedback": {
     "feedbackPrompt": "Wat vind je van deze route?",
@@ -177,5 +182,9 @@
   "SavedRoute": {
     "notFound": "Deze gedeelde route is niet gevonden. Misschien is ze verwijderd of is de link onvolledig.",
     "loadFailed": "De opgeslagen route kon niet worden geladen. Controleer je verbinding en herlaad de pagina."
+  },
+  "LocationSearch": {
+    "noResults": "Geen plaatsen gevonden. Voeg eventueel een stad toe.",
+    "failed": "Zoeken op adres werkt nu even niet. Je kunt ook op de kaart tikken om een startpunt te kiezen."
   }
 }

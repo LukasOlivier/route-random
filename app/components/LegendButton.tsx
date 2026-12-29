@@ -3,7 +3,7 @@
 import { useShallow } from "zustand/react/shallow";
 
 import { useState } from "react";
-import { Info, X } from "lucide-react";
+import { ChevronRight, Info, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLocationStore } from "../../stores/store";
 import FloatingButton from "./FloatingButton";
@@ -56,6 +56,20 @@ export default function LegendButton() {
             </div>
 
             <div className="space-y-4">
+              <div className="flex items-start gap-4">
+                <div className="flex w-8 shrink-0 justify-center text-blue-900 dark:text-blue-300">
+                  <ChevronRight size={20} strokeWidth={3} />
+                </div>
+                <div>
+                  <h3 className="font-medium text-gray-900 dark:text-gray-100">
+                    {t("direction")}
+                  </h3>
+                  <p className="mt-1 leading-relaxed text-sm text-gray-600 dark:text-gray-400">
+                    {t("directionDescription")}
+                  </p>
+                </div>
+              </div>
+
               <div className="flex items-start gap-4">
                 <div className="mt-1.5 h-1.5 w-8 shrink-0 rounded-full bg-[#3388ff]"></div>
                 <div>

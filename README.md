@@ -44,7 +44,7 @@ Route Random is a modern, full-stack web application for generating unique, circ
 - **State Management**: [Zustand](https://github.com/pmndrs/zustand) for lightweight client state
 - **Mapping**: [Leaflet.js](https://leafletjs.com/) with [React-Leaflet](https://react-leaflet.dev/)
 - **Icons**: [Lucide React](https://lucide.dev/) for consistent icon library
-- **Address search**: [Nominatim](https://nominatim.org/) for address lookup
+- **Address search**: [Photon](https://photon.komoot.io/) for address lookup
 
 ### Backend & APIs
 

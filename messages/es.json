@@ -80,7 +80,8 @@
     "locationAccessDenied": "Acceso a la ubicación denegado. Activa los permisos de ubicación.",
     "locationServicesDisabled": "Los servicios de ubicación parecen estar desactivados en tu dispositivo. Actívalos e inténtalo de nuevo.",
     "locationUnavailable": "Información de ubicación no disponible.",
-    "locationTimeout": "La solicitud de ubicación ha expirado."
+    "locationTimeout": "La solicitud de ubicación ha expirado.",
+    "backToLocation": "Volver a mi ubicación"
   },
   "RouteGenerationNotifications": {
     "enterDistance": "Por favor, introduce una distancia",
@@ -110,7 +111,9 @@
   "Page": {
     "toggleMenu": "Abrir/cerrar menú",
     "fullscreen": "Pantalla completa",
-    "exitFullscreen": "Salir de pantalla completa"
+    "exitFullscreen": "Salir de pantalla completa",
+    "loadingRoute": "Cargando ruta...",
+    "noFitPrompt": "Parece que no encuentras una ruta adecuada... ¿podemos ayudarte?"
   },
   "GenerateRouteButton": {
     "generating": "Generando...",
@@ -153,7 +156,9 @@
     "normalSegment": "Ruta normal",
     "normalDescription": "La parte principal de tu ruta generada.",
     "overlapSegment": "Ruta superpuesta",
-    "overlapDescription": "Una sección donde tu ruta va y vuelve. A veces no es posible crear un bucle perfecto, por lo que puede que necesites recorrer un tramo dos veces."
+    "overlapDescription": "Una sección donde tu ruta va y vuelve. A veces no es posible crear un bucle perfecto, por lo que puede que necesites recorrer un tramo dos veces.",
+    "direction": "Sentido",
+    "directionDescription": "Las flechas indican en qué sentido seguir la ruta."
   },
   "Feedback": {
     "feedbackPrompt": "¿Qué te parece esta ruta?",
@@ -177,5 +182,9 @@
   "SavedRoute": {
     "notFound": "No se encontró esta ruta compartida. Puede que se haya eliminado o que el enlace esté incompleto.",
     "loadFailed": "No se pudo cargar la ruta guardada. Comprueba tu conexión y recarga la página."
+  },
+  "LocationSearch": {
+    "noResults": "No se encontraron lugares. Prueba a añadir una ciudad.",
+    "failed": "La búsqueda de direcciones no funciona en este momento. También puedes tocar el mapa para elegir un inicio."
   }
 }

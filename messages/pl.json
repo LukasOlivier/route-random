@@ -80,7 +80,8 @@
     "locationAccessDenied": "Dostęp do lokalizacji zabroniony. Włącz uprawnienia do lokalizacji.",
     "locationServicesDisabled": "Wygląda na to, że usługi lokalizacyjne są wyłączone na Twoim urządzeniu. Włącz je i spróbuj ponownie.",
     "locationUnavailable": "Informacje o lokalizacji niedostępne.",
-    "locationTimeout": "Żądanie lokalizacji przekroczyło limit czasu."
+    "locationTimeout": "Żądanie lokalizacji przekroczyło limit czasu.",
+    "backToLocation": "Wróć do mojej lokalizacji"
   },
   "RouteGenerationNotifications": {
     "enterDistance": "Wprowadź dystans",
@@ -110,7 +111,9 @@
   "Page": {
     "toggleMenu": "Pokaż/ukryj menu",
     "fullscreen": "Pełny ekran",
-    "exitFullscreen": "Wyjdź z pełnego ekranu"
+    "exitFullscreen": "Wyjdź z pełnego ekranu",
+    "loadingRoute": "Wczytywanie trasy...",
+    "noFitPrompt": "Wygląda na to, że nie możesz znaleźć odpowiedniej trasy... czy możemy pomóc?"
   },
   "GenerateRouteButton": {
     "generating": "Generowanie...",
@@ -153,7 +156,9 @@
     "normalSegment": "Główna część trasy",
     "normalDescription": "Główna część wygenerowanej trasy.",
     "overlapSegment": "Nakładająca się część trasy",
-    "overlapDescription": "Część trasy, w której trasa się pokrywa i prowadzi tam i z powrotem. Czasami idealna pętla nie jest możliwa, więc może być konieczne dwukrotne przejście tego odcinka."
+    "overlapDescription": "Część trasy, w której trasa się pokrywa i prowadzi tam i z powrotem. Czasami idealna pętla nie jest możliwa, więc może być konieczne dwukrotne przejście tego odcinka.",
+    "direction": "Kierunek",
+    "directionDescription": "Strzałki pokazują, w którą stronę podążać trasą."
   },
   "Feedback": {
     "feedbackPrompt": "Jak oceniasz tę trasę?",
@@ -177,5 +182,9 @@
   "SavedRoute": {
     "notFound": "Nie znaleziono tej udostępnionej trasy. Mogła zostać usunięta lub link jest niekompletny.",
     "loadFailed": "Nie udało się wczytać zapisanej trasy. Sprawdź połączenie i odśwież stronę."
+  },
+  "LocationSearch": {
+    "noResults": "Nie znaleziono miejsc. Spróbuj dodać miasto.",
+    "failed": "Wyszukiwanie adresów chwilowo nie działa. Możesz też dotknąć mapy, aby wybrać start."
   }
 }

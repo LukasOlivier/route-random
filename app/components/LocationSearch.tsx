@@ -2,7 +2,12 @@
 
 import { useState, useEffect, useRef } from "react";
 import { MapPin, Search } from "lucide-react";
-import { searchLocations, LocationResult } from "../services/locationService";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  MIN_QUERY_LENGTH,
+  searchLocations,
+  type LocationResult,
+} from "../services/locationService";
 
 const LISTBOX_ID = "location-search-listbox";
 const optionId = (index: number) => `location-search-option-${index}`;
@@ -22,7 +27,10 @@ export default function LocationSearch({
   placeholder = "Search for a location...",
   disabled = false,
 }: LocationSearchProps) {
+  const t = useTranslations("LocationSearch");
+  const locale = useLocale();
   const [query, setQuery] = useState("");
+  const [message, setMessage] = useState<"noResults" | "failed" | null>(null);
   const [suggestions, setSuggestions] = useState<LocationResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -32,22 +40,29 @@ export default function LocationSearch({
   const skipSearchRef = useRef(false);
 
   useEffect(() => {
-    let isStale = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const timeoutId = setTimeout(async () => {
       if (skipSearchRef.current) {
         skipSearchRef.current = false;
         return;
       }
 
-      if (query.length >= 3) {
+      if (query.trim().length >= MIN_QUERY_LENGTH) {
         setIsLoading(true);
         try {
-          const results = await searchLocations(query);
-          if (isStale) return;
+          const results = await searchLocations(query, locale, signal);
+          if (signal.aborted) return;
           setSuggestions(results);
           setShowSuggestions(true);
+          setMessage(results.length === 0 ? "noResults" : null);
+        } catch (error) {
+          if (signal.aborted) return;
+          console.error("Error searching locations:", error);
+          setSuggestions([]);
+          setMessage("failed");
         } finally {
-          if (!isStale) setIsLoading(false);
+          if (!signal.aborted) setIsLoading(false);
         }
       } else {
         setSuggestions([]);
@@ -56,28 +71,30 @@ export default function LocationSearch({
     }, 300);
 
     return () => {
-      isStale = true;
+      controller.abort();
       clearTimeout(timeoutId);
       setIsLoading(false);
     };
-  }, [query]);
+  }, [query, locale]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value);
+    setMessage(null);
     setSelectedIndex(-1);
   };
 
   const handleLocationSelect = (location: LocationResult) => {
     skipSearchRef.current = true;
 
-    setQuery(location.display_name);
+    setQuery(location.name);
+    setMessage(null);
     setShowSuggestions(false);
     setSelectedIndex(-1);
     setSuggestions([]);
     onLocationSelect({
-      lat: parseFloat(location.lat),
-      lon: parseFloat(location.lon),
-      address: location.display_name,
+      lat: location.lat,
+      lon: location.lon,
+      address: location.name,
     });
   };
 
@@ -150,6 +167,10 @@ export default function LocationSearch({
         )}
       </div>
 
+      <p role="status" className="text-xs text-extra mt-1 empty:hidden">
+        {message && !disabled ? t(message) : null}
+      </p>
+
       {isListOpen && (
         <div
           ref={suggestionsRef}
@@ -160,7 +181,7 @@ export default function LocationSearch({
         >
           {suggestions.map((location, index) => (
             <button
-              key={location.place_id}
+              key={location.id}
               id={optionId(index)}
               type="button"
               role="option"
@@ -174,7 +195,7 @@ export default function LocationSearch({
               }`}
             >
               <MapPin size={14} className="text-gray-400 shrink-0" />
-              <span className="text-sm truncate">{location.display_name}</span>
+              <span className="text-sm truncate">{location.name}</span>
             </button>
           ))}
         </div>

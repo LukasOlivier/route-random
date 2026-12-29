@@ -27,35 +27,6 @@ export const normalizeToLatLngTuple = (
   return [position.lat, position.lng];
 };
 
-const calculateCoordinateDistance = (
-  coord1: LatLngTuple,
-  coord2: LatLngTuple,
-): number => {
-  return Math.sqrt(
-    Math.pow(coord1[0] - coord2[0], 2) + Math.pow(coord1[1] - coord2[1], 2),
-  );
-};
-
-export const shouldRecenterMap = (
-  prevCenter: LatLngTuple | null,
-  newCenter: LatLngTuple,
-  isTracking: boolean,
-  wasTracking: boolean,
-  distanceThreshold: number = 0.001,
-): boolean => {
-  if (!prevCenter) return true;
-  if (isTracking && !wasTracking) return true;
-  if (!isTracking && calculateCoordinateDistance(prevCenter, newCenter) > 0)
-    return true;
-  if (
-    isTracking &&
-    calculateCoordinateDistance(prevCenter, newCenter) > distanceThreshold
-  )
-    return true;
-
-  return false;
-};
-
 export const createNumberedWaypointIcon = (number: number) =>
   new L.Icon({
     iconUrl:

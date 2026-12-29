@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { LatLngExpression, LatLngTuple } from "leaflet";
 
 import { Mode, Pace, type GeneratedRoute } from "@/types/route";
+import { cacheRoute, clearCachedRoute } from "@/app/utils/routeCache";
 import {
   updateSearchParams,
   syncStartLocationToParams,
@@ -11,6 +12,8 @@ type LocationStore = {
   startLocation: LatLngExpression | LatLngTuple | null;
   isStartLocationFromStorage: boolean;
   userLocation: LatLngTuple | null;
+  /** Live GPS position, only while tracking. */
+  trackedLocation: LatLngTuple | null;
   generatedRoute: GeneratedRoute | null;
   routeId: string | null;
   isRouteAccepted: boolean;
@@ -18,9 +21,11 @@ type LocationStore = {
   /** Increases with every new loop, but not when a loop is adjusted. */
   loopCount: number;
   isTrackingLocation: boolean;
+  /** Whether the map moves along with the tracked position. */
+  isFollowingLocation: boolean;
   setStartLocation: (location: LatLngExpression | LatLngTuple | null) => void;
   setUserLocation: (location: LatLngTuple | null) => void;
-  setTrackedUserLocation: (location: LatLngTuple | null) => void;
+  setTrackedLocation: (location: LatLngTuple) => void;
   setGeneratedRoute: (route: GeneratedRoute | null) => void;
   showNewLoop: (route: GeneratedRoute) => void;
   setRouteId: (id: string | null) => void;
@@ -29,6 +34,7 @@ type LocationStore = {
   /** Saves the route. Resolves to false if that failed. */
   acceptRoute: () => Promise<boolean>;
   setLocationTracking: (isTracking: boolean) => void;
+  setFollowingLocation: (isFollowing: boolean) => void;
   initializeFromStorage: () => void;
 };
 
@@ -108,12 +114,14 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
   startLocation: null,
   isStartLocationFromStorage: false,
   userLocation: null,
+  trackedLocation: null,
   generatedRoute: null,
   routeId: null,
   isRouteAccepted: false,
   isSavingRoute: false,
   loopCount: 0,
   isTrackingLocation: false,
+  isFollowingLocation: false,
   setStartLocation: (startLocation) => {
     set({ startLocation, isStartLocationFromStorage: false });
     if (Array.isArray(startLocation)) {
@@ -130,9 +138,7 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
 
     persistStartLocationToStorage(userLocation);
   },
-  setTrackedUserLocation: (userLocation) => {
-    set({ userLocation });
-  },
+  setTrackedLocation: (trackedLocation) => set({ trackedLocation }),
   setGeneratedRoute: (generatedRoute) => set({ generatedRoute }),
   showNewLoop: (generatedRoute) =>
     set((state) => ({ generatedRoute, loopCount: state.loopCount + 1 })),
@@ -144,6 +150,7 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
     updateSearchParams((params) => params.delete("route"));
     set({ generatedRoute: null, routeId: null, isRouteAccepted: false });
     persistRouteIdToStorage(null);
+    clearCachedRoute();
   },
   acceptRoute: async () => {
     const { generatedRoute, isSavingRoute, isRouteAccepted } = get();
@@ -173,6 +180,7 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
 
       set({ routeId: data.id, isRouteAccepted: true });
       persistRouteIdToStorage(data.id);
+      cacheRoute(data.id, routeToSave);
       updateSearchParams((params) => params.set("route", data.id as string));
       return true;
     } catch (error) {
@@ -182,7 +190,13 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
       set({ isSavingRoute: false });
     }
   },
-  setLocationTracking: (isTrackingLocation) => set({ isTrackingLocation }),
+  setLocationTracking: (isTrackingLocation) =>
+    set({
+      isTrackingLocation,
+      isFollowingLocation: isTrackingLocation,
+      trackedLocation: null,
+    }),
+  setFollowingLocation: (isFollowingLocation) => set({ isFollowingLocation }),
   initializeFromStorage: () => {
     if (typeof window === "undefined") return;
     const storedLocation = readStartLocationFromStorage();

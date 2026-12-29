@@ -80,7 +80,8 @@
     "locationAccessDenied": "Accès à la localisation refusé. Veuillez activer les autorisations de localisation.",
     "locationServicesDisabled": "Les services de localisation semblent être désactivés sur votre appareil. Activez-les et réessayez.",
     "locationUnavailable": "Informations de localisation indisponibles.",
-    "locationTimeout": "La demande de localisation a expiré."
+    "locationTimeout": "La demande de localisation a expiré.",
+    "backToLocation": "Revenir à ma position"
   },
   "RouteGenerationNotifications": {
     "enterDistance": "Veuillez saisir une distance",
@@ -110,7 +111,9 @@
   "Page": {
     "toggleMenu": "Ouvrir/fermer le menu",
     "fullscreen": "Plein écran",
-    "exitFullscreen": "Quitter le plein écran"
+    "exitFullscreen": "Quitter le plein écran",
+    "loadingRoute": "Chargement de l'itinéraire...",
+    "noFitPrompt": "On dirait que vous ne trouvez pas d'itinéraire qui vous convient... pouvons-nous vous aider ?"
   },
   "GenerateRouteButton": {
     "generating": "Génération en cours...",
@@ -153,7 +156,9 @@
     "normalSegment": "Itinéraire normal",
     "normalDescription": "La partie principale de votre itinéraire généré.",
     "overlapSegment": "Itinéraire en chevauchement",
-    "overlapDescription": "Une section où votre itinéraire fait un aller-retour. Une boucle parfaite n'est pas toujours possible, il peut donc arriver que vous deviez parcourir un tronçon deux fois."
+    "overlapDescription": "Une section où votre itinéraire fait un aller-retour. Une boucle parfaite n'est pas toujours possible, il peut donc arriver que vous deviez parcourir un tronçon deux fois.",
+    "direction": "Sens",
+    "directionDescription": "Les flèches indiquent le sens dans lequel suivre l'itinéraire."
   },
   "Feedback": {
     "feedbackPrompt": "Que pensez-vous de cet itinéraire ?",
@@ -177,5 +182,9 @@
   "SavedRoute": {
     "notFound": "Cet itinéraire partagé est introuvable. Il a peut-être été supprimé ou le lien est incomplet.",
     "loadFailed": "L'itinéraire enregistré n'a pas pu être chargé. Vérifiez votre connexion et rechargez la page."
+  },
+  "LocationSearch": {
+    "noResults": "Aucun lieu trouvé. Essayez d'ajouter une ville.",
+    "failed": "La recherche d'adresse ne fonctionne pas pour le moment. Vous pouvez aussi toucher la carte pour choisir un départ."
   }
 }

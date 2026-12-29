@@ -4,6 +4,8 @@ import { useShallow } from "zustand/react/shallow";
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import type { GeneratedRoute } from "@/types/route";
+import { cacheRoute, getCachedRoute } from "../utils/routeCache";
 import { isValidRouteId, updateSearchParams } from "../utils/urlParams";
 import {
   getLastRouteIdFromStorage,
@@ -54,6 +56,18 @@ export function useRouteFromUrl() {
         return;
       }
 
+      const showRoute = (id: string, route: GeneratedRoute) => {
+        setGeneratedRoute(route);
+        setRouteId(id);
+        useLocationStore.setState({ isRouteAccepted: true });
+      };
+
+      const cachedRoute = getCachedRoute(routeId);
+      if (cachedRoute) {
+        showRoute(routeId, cachedRoute);
+        return;
+      }
+
       setIsLoading(true);
 
       try {
@@ -74,13 +88,13 @@ export function useRouteFromUrl() {
         if (controller.signal.aborted) return;
 
         if (data.success && data.route) {
-          setGeneratedRoute({
+          const route = {
             coordinates: data.route.coordinates,
             distance: data.route.distance,
             elevationGain: data.route.elevationGain,
-          });
-          setRouteId(routeId);
-          useLocationStore.setState({ isRouteAccepted: true });
+          };
+          showRoute(routeId, route);
+          cacheRoute(routeId, route);
         }
       } catch (err) {
         if (!controller.signal.aborted) {

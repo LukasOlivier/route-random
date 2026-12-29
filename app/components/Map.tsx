@@ -11,7 +11,7 @@ import {
   Polyline,
 } from "react-leaflet";
 import { LatLngTuple } from "leaflet";
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import * as L from "leaflet";
 import { useTranslations } from "next-intl";
 import { useLocationStore } from "../../stores/store";
@@ -21,8 +21,8 @@ import {
   userLocationIcon,
   createNumberedWaypointIcon,
   normalizeToLatLngTuple,
-  shouldRecenterMap,
 } from "../utils/mapUtils";
+import { buildRouteArrows } from "../utils/routeArrows";
 import { getRouteSegmentsWithOverlaps } from "../utils/routeAnalysis";
 
 import "leaflet/dist/leaflet.css";
@@ -31,42 +31,100 @@ import "leaflet-defaulticon-compatibility";
 import MapLoadingOverlay from "./MapLoadingOverlay";
 import { useRouteFormStore } from "../../stores";
 
-const MapUpdater = ({
-  center,
-  isTracking,
-}: {
-  center: LatLngTuple;
-  isTracking: boolean;
-}) => {
+const FOLLOW_FLIGHT_SECONDS = 1;
+const MIN_FOLLOW_DISTANCE_METERS = 10;
+
+/** Flies to the chosen location when it changes. */
+function MapUpdater({ center: [lat, lng] }: { center: LatLngTuple }) {
   const map = useMap();
-  const prevCenterRef = useRef<LatLngTuple | null>(null);
-  const isTrackingRef = useRef<boolean>(false);
+  const previousRef = useRef<LatLngTuple>([lat, lng]);
 
   useEffect(() => {
-    if (prevCenterRef.current === null) {
-      prevCenterRef.current = [map.getCenter().lat, map.getCenter().lng];
-    }
+    const [previousLat, previousLng] = previousRef.current;
+    if (previousLat === lat && previousLng === lng) return;
 
-    const prevCenter = prevCenterRef.current;
-    const wasTracking = isTrackingRef.current;
-
-    if (shouldRecenterMap(prevCenter, center, isTracking, wasTracking)) {
-      map.flyTo(center, mapDefaults.zoom, { animate: true, duration: 2.0 });
-      prevCenterRef.current = center;
-    }
-
-    isTrackingRef.current = isTracking;
-  }, [map, center, isTracking]);
+    previousRef.current = [lat, lng];
+    // The position being tracked matters more than, say, an adjusted start.
+    if (useLocationStore.getState().isFollowingLocation) return;
+    map.flyTo([lat, lng], mapDefaults.zoom, { animate: true, duration: 2.0 });
+  }, [map, lat, lng]);
 
   return null;
-};
+}
+
+/** Moves along with the tracked position until the user drags the map. */
+function LocationFollower() {
+  const map = useMap();
+  const { trackedLocation, isFollowingLocation, setFollowingLocation } =
+    useLocationStore(
+      useShallow((state) => ({
+        trackedLocation: state.trackedLocation,
+        isFollowingLocation: state.isFollowingLocation,
+        setFollowingLocation: state.setFollowingLocation,
+      })),
+    );
+  const centeredOnRef = useRef<LatLngTuple | null>(null);
+  const flightEndsAtRef = useRef(0);
+
+  useMapEvent("dragstart", () => setFollowingLocation(false));
+
+  useEffect(() => {
+    if (!isFollowingLocation || !trackedLocation) {
+      centeredOnRef.current = null;
+      return;
+    }
+
+    if (!centeredOnRef.current) {
+      const zoom = Math.max(map.getZoom(), mapDefaults.zoom);
+      map.flyTo(trackedLocation, zoom, { duration: FOLLOW_FLIGHT_SECONDS });
+      flightEndsAtRef.current = Date.now() + FOLLOW_FLIGHT_SECONDS * 1000;
+    } else if (
+      // Moving the map now would cut the flight short, before it has zoomed in.
+      Date.now() < flightEndsAtRef.current ||
+      map.distance(centeredOnRef.current, trackedLocation) <
+        MIN_FOLLOW_DISTANCE_METERS
+    ) {
+      return;
+    } else {
+      map.panTo(trackedLocation);
+    }
+    centeredOnRef.current = trackedLocation;
+  }, [map, trackedLocation, isFollowingLocation]);
+
+  return null;
+}
+
+/** Arrows along the route, redrawn per zoom level to keep their size. */
+function RouteArrows({ coordinates }: { coordinates: [number, number][] }) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useMapEvent("zoomend", () => setZoom(map.getZoom()));
+
+  const arrows = useMemo(
+    () =>
+      buildRouteArrows(
+        coordinates.map(([lng, lat]) => map.project([lat, lng], zoom)),
+      ).map((arrow) => arrow.map(({ x, y }) => map.unproject([x, y], zoom))),
+    [map, coordinates, zoom],
+  );
+
+  return (
+    <Polyline
+      positions={arrows}
+      color="#1e3a8a"
+      weight={3}
+      interactive={false}
+    />
+  );
+}
 
 function RouteFitter() {
   const map = useMap();
-  const { generatedRoute, loopCount } = useLocationStore(
+  const { generatedRoute, loopCount, setFollowingLocation } = useLocationStore(
     useShallow((state) => ({
       generatedRoute: state.generatedRoute,
       loopCount: state.loopCount,
+      setFollowingLocation: state.setFollowingLocation,
     })),
   );
   // Adjusting a loop keeps the view; a different loop has to be fitted again.
@@ -83,12 +141,14 @@ function RouteFitter() {
         ),
       );
       map.fitBounds(bounds, { padding: [50, 50], animate: true });
+      // Let the user look at the whole route first.
+      setFollowingLocation(false);
       fittedLoopRef.current = loopCount;
     }
     if (!generatedRoute) {
       fittedLoopRef.current = null;
     }
-  }, [map, generatedRoute, loopCount]);
+  }, [map, generatedRoute, loopCount, setFollowingLocation]);
 
   return null;
 }
@@ -118,20 +178,20 @@ const Map = () => {
     startLocation,
     isStartLocationFromStorage,
     userLocation,
+    trackedLocation,
     generatedRoute,
     isRouteAccepted,
     isSavingRoute,
-    isTrackingLocation,
     updateWaypoint,
   } = useLocationStore(
     useShallow((state) => ({
       startLocation: state.startLocation,
       isStartLocationFromStorage: state.isStartLocationFromStorage,
       userLocation: state.userLocation,
+      trackedLocation: state.trackedLocation,
       generatedRoute: state.generatedRoute,
       isRouteAccepted: state.isRouteAccepted,
       isSavingRoute: state.isSavingRoute,
-      isTrackingLocation: state.isTrackingLocation,
       updateWaypoint: state.updateWaypoint,
     })),
   );
@@ -161,10 +221,7 @@ const Map = () => {
   ]);
 
   const mapCenter = normalizeToLatLngTuple(
-    (isTrackingLocation && userLocation) ||
-      userLocation ||
-      startLocation ||
-      mapDefaults.defaultPosition,
+    userLocation || startLocation || mapDefaults.defaultPosition,
   );
 
   const handleWaypointDrag = async (index: number, newPosition: L.LatLng) => {
@@ -205,7 +262,8 @@ const Map = () => {
           width: "100%",
         }}
       >
-        <MapUpdater center={mapCenter} isTracking={isTrackingLocation} />
+        <MapUpdater center={mapCenter} />
+        <LocationFollower />
         <RouteFitter />
         <MapClickHandler />
 
@@ -222,8 +280,12 @@ const Map = () => {
           ></Marker>
         )}
 
-        {isTrackingLocation && userLocation && (
-          <Marker position={userLocation} icon={userLocationIcon}></Marker>
+        {trackedLocation && (
+          <Marker
+            position={trackedLocation}
+            icon={userLocationIcon}
+            interactive={false}
+          />
         )}
 
         {routeSegments && (
@@ -240,6 +302,7 @@ const Map = () => {
               weight={5}
               opacity={0.9}
             />
+            <RouteArrows coordinates={generatedRoute!.coordinates} />
           </>
         )}
 
