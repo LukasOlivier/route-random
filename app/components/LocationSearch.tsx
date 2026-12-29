@@ -4,6 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import { MapPin, Search } from "lucide-react";
 import { searchLocations, LocationResult } from "../services/locationService";
 
+const LISTBOX_ID = "location-search-listbox";
+const optionId = (index: number) => `location-search-option-${index}`;
+
 interface LocationSearchProps {
   onLocationSelect: (location: {
     lat: number;
@@ -29,6 +32,7 @@ export default function LocationSearch({
   const skipSearchRef = useRef(false);
 
   useEffect(() => {
+    let isStale = false;
     const timeoutId = setTimeout(async () => {
       if (skipSearchRef.current) {
         skipSearchRef.current = false;
@@ -37,17 +41,25 @@ export default function LocationSearch({
 
       if (query.length >= 3) {
         setIsLoading(true);
-        const results = await searchLocations(query);
-        setSuggestions(results);
-        setShowSuggestions(true);
-        setIsLoading(false);
+        try {
+          const results = await searchLocations(query);
+          if (isStale) return;
+          setSuggestions(results);
+          setShowSuggestions(true);
+        } finally {
+          if (!isStale) setIsLoading(false);
+        }
       } else {
         setSuggestions([]);
         setShowSuggestions(false);
       }
     }, 300);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      isStale = true;
+      clearTimeout(timeoutId);
+      setIsLoading(false);
+    };
   }, [query]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,6 +108,8 @@ export default function LocationSearch({
     }
   };
 
+  const isListOpen = showSuggestions && suggestions.length > 0 && !disabled;
+
   return (
     <div className="relative">
       <div className="relative">
@@ -107,6 +121,16 @@ export default function LocationSearch({
           id="location-search"
           ref={inputRef}
           type="text"
+          role="combobox"
+          autoComplete="off"
+          aria-autocomplete="list"
+          aria-expanded={isListOpen}
+          aria-controls={isListOpen ? LISTBOX_ID : undefined}
+          aria-activedescendant={
+            isListOpen && selectedIndex >= 0
+              ? optionId(selectedIndex)
+              : undefined
+          }
           value={query}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
@@ -126,16 +150,24 @@ export default function LocationSearch({
         )}
       </div>
 
-      {showSuggestions && suggestions.length > 0 && !disabled && (
+      {isListOpen && (
         <div
           ref={suggestionsRef}
+          id={LISTBOX_ID}
+          role="listbox"
+          aria-label={placeholder}
           className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-600 rounded-md shadow-lg max-h-60 overflow-y-auto"
         >
           {suggestions.map((location, index) => (
-            <div
+            <button
               key={location.place_id}
+              id={optionId(index)}
+              type="button"
+              role="option"
+              aria-selected={index === selectedIndex}
+              tabIndex={-1}
               onClick={() => handleLocationSelect(location)}
-              className={`px-4 py-2 cursor-pointer flex items-center gap-2 ${
+              className={`w-full text-left px-4 py-2 cursor-pointer flex items-center gap-2 ${
                 index === selectedIndex
                   ? "bg-gray-700 text-white"
                   : "text-gray-300 hover:bg-gray-700"
@@ -143,7 +175,7 @@ export default function LocationSearch({
             >
               <MapPin size={14} className="text-gray-400 shrink-0" />
               <span className="text-sm truncate">{location.display_name}</span>
-            </div>
+            </button>
           ))}
         </div>
       )}
