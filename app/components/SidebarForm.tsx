@@ -2,47 +2,20 @@
 
 import { useShallow } from "zustand/react/shallow";
 
-import { useState, useEffect } from "react";
-import { Clock, Ruler, Locate, LocateOff } from "lucide-react";
+import { useEffect } from "react";
 import ToggleModeButton from "./ToggleModeButton";
 import GenerateRouteButton from "./GenerateRouteButton";
 import AcceptRouteButton from "./AcceptRouteButton";
 import ResetRouteButton from "./ResetRouteButton";
-import {
-  useLocationStore,
-  Mode,
-  Pace,
-  useRouteFormStore,
-  useNotificationStore,
-} from "../../stores";
-import LocationSearch from "./LocationSearch";
+import { useLocationStore, Mode, useRouteFormStore } from "../../stores";
+import RouteLengthFields from "./RouteLengthFields";
+import StartLocationField from "./StartLocationField";
 import { useRouteGeneration } from "../hooks/useRouteGeneration";
 import { useTranslations } from "next-intl";
 import type { RoutePattern } from "../utils/routePatterns";
-import { useGeolocation } from "../hooks/useGeolocation";
+import { scrollIntoViewOnFocus, selectClassName } from "../utils/formFields";
 
 const FORM_ID = "route-form";
-
-const isTouchDevice = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(pointer: coarse)").matches;
-
-const blurOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-  if (e.key === "Enter" && isTouchDevice()) {
-    e.preventDefault();
-    e.currentTarget.blur();
-  }
-};
-
-const scrollIntoViewOnFocus = (
-  e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>,
-) => {
-  if (!isTouchDevice()) return;
-  const el = e.currentTarget;
-  window.setTimeout(() => {
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, 300);
-};
 
 const handleFormPointerDown = (e: React.PointerEvent<HTMLFormElement>) => {
   const target = e.target as HTMLElement;
@@ -84,38 +57,24 @@ export default function SidebarForm() {
   const {
     mode,
     pattern,
-    pace,
     distance,
     time,
     setMode,
     setPattern,
-    setPace,
-    setDistance,
-    setTime,
     initializeFromParams,
-    syncLocationToParams,
   } = useRouteFormStore(
     useShallow((state) => ({
       mode: state.mode,
       pattern: state.pattern,
-      pace: state.pace,
       distance: state.distance,
       time: state.time,
       setMode: state.setMode,
       setPattern: state.setPattern,
-      setPace: state.setPace,
-      setDistance: state.setDistance,
-      setTime: state.setTime,
       initializeFromParams: state.initializeFromParams,
-      syncLocationToParams: state.syncLocationToParams,
     })),
   );
 
   const { generateRoute, isGeneratingRoute } = useRouteGeneration();
-  const showNotification = useNotificationStore((s) => s.showNotification);
-
-  const [isGettingLocation, setIsGettingLocation] = useState(false);
-  const [locationError, setLocationError] = useState(false);
 
   useEffect(() => {
     initializeFromParams();
@@ -133,12 +92,6 @@ export default function SidebarForm() {
     }
   }, [initializeFromParams, initializeFromStorage, setUserLocation]);
 
-  const handleLocationSelect = (location: { lat: number; lon: number }) => {
-    const newLocation: [number, number] = [location.lat, location.lon];
-    setUserLocation(newLocation);
-    syncLocationToParams(location.lat, location.lon);
-  };
-
   const handleGenerateRoute = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -148,41 +101,6 @@ export default function SidebarForm() {
       time,
     });
   };
-
-  const { getCurrentLocation } = useGeolocation();
-
-  const handleUseCurrentLocation = () => {
-    setIsGettingLocation(true);
-    setLocationError(false);
-
-    getCurrentLocation(
-      ([latitude, longitude]) => {
-        setUserLocation([latitude, longitude]);
-        syncLocationToParams(latitude, longitude);
-        setIsGettingLocation(false);
-      },
-      () => {
-        setIsGettingLocation(false);
-        setLocationError(true);
-      },
-    );
-  };
-
-  const paceOptions = [
-    { value: Pace.WALKING, label: t("walkingPace") },
-    { value: Pace.RUNNING, label: t("runningPace") },
-    { value: Pace.CYCLING, label: t("cyclingPace") },
-  ];
-
-  const paceItems = paceOptions.map((pace) => (
-    <option
-      key={pace.value}
-      value={pace.value}
-      className="dark:bg-gray-800 dark:text-gray-200 p-2 bg-gray-300 text-gray-800"
-    >
-      {pace.label}
-    </option>
-  ));
 
   const routePatternOptions = [
     { value: "all", label: tSidebar("allPattern") },
@@ -197,12 +115,6 @@ export default function SidebarForm() {
   const handleResetRoute = () => {
     resetRoute();
   };
-
-  // text-base (16px) on mobile prevents iOS Safari from zooming on focus.
-  const inputClassName =
-    "w-full bg-gray-800 rounded-md pl-10 pr-3 py-2 border border-gray-700 text-base md:text-sm";
-  const selectClassName =
-    "w-full dark:bg-gray-800 rounded-md px-3 py-2 border dark:border-gray-700 border-gray-400 bg-gray-200 dark:text-white text-base md:text-sm";
 
   return (
     <form
@@ -230,85 +142,7 @@ export default function SidebarForm() {
         />
       </div>
       <div className="flex flex-col gap-4">
-        {mode === Mode.DISTANCE ? (
-          <div>
-            <label
-              htmlFor="distance"
-              className="block text-sm font-medium mb-1"
-            >
-              {t("desiredDistance")}
-            </label>
-            <div className="relative">
-              <Ruler className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <input
-                id="distance"
-                name="distance"
-                type="number"
-                inputMode="decimal"
-                enterKeyHint="done"
-                step="0.1"
-                min="0.1"
-                value={distance}
-                disabled={!!generatedRoute}
-                onChange={(e) => {
-                  setDistance(e.target.value);
-                }}
-                onKeyDown={blurOnEnter}
-                onFocus={scrollIntoViewOnFocus}
-                placeholder={t("distancePlaceholder")}
-                className={inputClassName}
-                required
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <div>
-              <label htmlFor="time" className="block text-sm font-medium mb-1">
-                {t("desiredDuration")}
-              </label>
-              <div className="relative">
-                <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <input
-                  id="time"
-                  name="time"
-                  type="number"
-                  inputMode="numeric"
-                  enterKeyHint="done"
-                  min="1"
-                  value={time}
-                  disabled={!!generatedRoute}
-                  onChange={(e) => {
-                    setTime(e.target.value);
-                  }}
-                  onKeyDown={blurOnEnter}
-                  onFocus={scrollIntoViewOnFocus}
-                  placeholder={t("timePlaceholder")}
-                  className={inputClassName}
-                  required
-                />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="pace" className="block text-sm font-medium mb-1 ">
-                {t("pace")}
-              </label>
-              <select
-                className={selectClassName}
-                disabled={!!generatedRoute}
-                onChange={(e) => {
-                  setPace(e.target.value as Pace);
-                }}
-                onFocus={scrollIntoViewOnFocus}
-                value={pace}
-                id="pace"
-                name="pace"
-              >
-                {paceItems}
-              </select>
-            </div>
-          </div>
-        )}
+        <RouteLengthFields disabled={!!generatedRoute} />
         <div className="space-y-2">
           <label
             htmlFor="route-pattern"
@@ -338,42 +172,7 @@ export default function SidebarForm() {
             ))}
           </select>
         </div>
-        <div>
-          <label
-            className="block text-sm font-medium text-gray-300 mb-2"
-            htmlFor="location-search"
-          >
-            {t("startingLocation")}
-          </label>
-          <div className="flex gap-1">
-            <div className="flex-1">
-              <LocationSearch
-                onLocationSelect={handleLocationSelect}
-                placeholder={t("searchLocationPlaceholder")}
-                disabled={!!generatedRoute}
-              />
-            </div>
-            <button
-              type="button"
-              title={t("useCurrentLocation")}
-              aria-label={t("useCurrentLocation")}
-              onClick={handleUseCurrentLocation}
-              disabled={isGettingLocation || !!generatedRoute}
-              className="px-3 py-2 dark:bg-gray-800 dark:hover:bg-gray-700 border dark:border-gray-700 rounded-md dark:text-white flex items-center bg-gray-200 hover:bg-gray-300 transition-colors border-gray-400"
-              data-umami-event="Use current location"
-              data-umami-event-source="sidebar"
-            >
-              {locationError ? (
-                <LocateOff size={16} />
-              ) : (
-                <Locate
-                  size={16}
-                  className={isGettingLocation ? "animate-spin" : ""}
-                />
-              )}
-            </button>
-          </div>
-        </div>
+        <StartLocationField disabled={!!generatedRoute} />
 
         <div className="hidden lg:block">
           {generatedRoute ? (
