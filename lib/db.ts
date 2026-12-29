@@ -24,6 +24,7 @@ interface SavedRoute {
   id: string;
   coordinates: [number, number][];
   distance: number;
+  elevationGain?: number;
   created_at: Date;
 }
 
@@ -36,6 +37,11 @@ async function createTables() {
       distance INTEGER NOT NULL,
       created_at TIMESTAMP DEFAULT NOW()
     )
+  `;
+
+  // Routes saved before this column existed have no elevation.
+  await sql`
+    ALTER TABLE routes ADD COLUMN IF NOT EXISTS elevation_gain INTEGER
   `;
 
   await sql`
@@ -51,14 +57,16 @@ async function createTables() {
 export async function saveRoute(route: {
   coordinates: [number, number][];
   distance: number;
+  elevationGain?: number;
 }): Promise<string> {
   await initializeDatabase();
   const sql = getSql();
   const result = await sql`
-    INSERT INTO routes (coordinates, distance)
+    INSERT INTO routes (coordinates, distance, elevation_gain)
     VALUES (
       ${JSON.stringify(route.coordinates)}::jsonb,
-      ${Math.round(route.distance)}
+      ${Math.round(route.distance)},
+      ${route.elevationGain === undefined ? null : Math.round(route.elevationGain)}
     )
     RETURNING id
   `;
@@ -69,7 +77,7 @@ export async function getRoute(id: string): Promise<SavedRoute | null> {
   await initializeDatabase();
   const sql = getSql();
   const result = await sql`
-    SELECT id, coordinates, distance, created_at
+    SELECT id, coordinates, distance, elevation_gain, created_at
     FROM routes
     WHERE id = ${id}
   `;
@@ -80,6 +88,7 @@ export async function getRoute(id: string): Promise<SavedRoute | null> {
     id: result[0].id,
     coordinates: result[0].coordinates,
     distance: result[0].distance,
+    elevationGain: result[0].elevation_gain ?? undefined,
     created_at: result[0].created_at,
   };
 }

@@ -43,10 +43,15 @@ function onSegment(
 
 function findOverlappingSegments(coordinates: [number, number][]): number[][] {
   const overlappingSegments: number[][] = [];
+  const lastSegment = coordinates.length - 2;
+  const first = coordinates[0];
+  const last = coordinates[coordinates.length - 1];
+  const isClosed = first?.[0] === last?.[0] && first?.[1] === last?.[1];
 
   for (let i = 0; i < coordinates.length - 1; i++) {
     for (let j = i + 2; j < coordinates.length - 1; j++) {
-      if (Math.abs(i - j) < 2) continue;
+      // In a closed loop these are neighbours too: they meet at the start.
+      if (isClosed && i === 0 && j === lastSegment) continue;
 
       const segment1Start = [coordinates[i][1], coordinates[i][0]] as [
         number,

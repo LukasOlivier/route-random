@@ -4,9 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 
 import { useEffect } from "react";
 import ToggleModeButton from "./ToggleModeButton";
-import GenerateRouteButton from "./GenerateRouteButton";
-import AcceptRouteButton from "./AcceptRouteButton";
-import ResetRouteButton from "./ResetRouteButton";
+import RouteActions from "./RouteActions";
 import { useLocationStore, Mode, useRouteFormStore } from "../../stores";
 import RouteLengthFields from "./RouteLengthFields";
 import StartLocationField from "./StartLocationField";
@@ -36,23 +34,14 @@ export default function SidebarForm() {
   const t = useTranslations("SidebarForm");
   const tSidebar = useTranslations("Sidebar");
 
-  const {
-    setUserLocation,
-    initializeFromStorage,
-    generatedRoute,
-    resetRoute,
-    acceptRoute,
-    isRouteAccepted,
-  } = useLocationStore(
-    useShallow((state) => ({
-      setUserLocation: state.setUserLocation,
-      initializeFromStorage: state.initializeFromStorage,
-      generatedRoute: state.generatedRoute,
-      resetRoute: state.resetRoute,
-      acceptRoute: state.acceptRoute,
-      isRouteAccepted: state.isRouteAccepted,
-    })),
-  );
+  const { setUserLocation, initializeFromStorage, generatedRoute } =
+    useLocationStore(
+      useShallow((state) => ({
+        setUserLocation: state.setUserLocation,
+        initializeFromStorage: state.initializeFromStorage,
+        generatedRoute: state.generatedRoute,
+      })),
+    );
 
   const {
     mode,
@@ -74,7 +63,7 @@ export default function SidebarForm() {
     })),
   );
 
-  const { generateRoute, isGeneratingRoute } = useRouteGeneration();
+  const { generateRoute } = useRouteGeneration();
 
   useEffect(() => {
     initializeFromParams();
@@ -107,14 +96,6 @@ export default function SidebarForm() {
     { value: "circle", label: tSidebar("circlePattern") },
     { value: "rectangle", label: tSidebar("rectanglePattern") },
   ] satisfies Array<{ value: RoutePattern; label: string }>;
-
-  const handleAcceptRoute = () => {
-    acceptRoute();
-  };
-
-  const handleResetRoute = () => {
-    resetRoute();
-  };
 
   return (
     <form
@@ -174,28 +155,9 @@ export default function SidebarForm() {
         </div>
         <StartLocationField disabled={!!generatedRoute} />
 
-        <div className="hidden lg:block">
-          {generatedRoute ? (
-            <div className="flex gap-2 flex-wrap">
-              {!isRouteAccepted && (
-                <AcceptRouteButton
-                  onAccept={handleAcceptRoute}
-                  className="flex-1"
-                  umamiEventData={{ source: "sidebar" }}
-                />
-              )}
-              <ResetRouteButton
-                onReset={handleResetRoute}
-                className="flex-1"
-                umamiEventData={{ source: "sidebar" }}
-              />
-            </div>
-          ) : (
-            <GenerateRouteButton
-              isGeneratingRoute={isGeneratingRoute}
-              umamiEventData={{ source: "sidebar" }}
-            />
-          )}
+        {/* Stays in reach on phones, where the menu covers the bottom bar. */}
+        <div className="primary-bg sticky -bottom-6 -mb-4 pt-2 pb-6 lg:static lg:m-0 lg:p-0">
+          <RouteActions source="sidebar" submitsForm />
         </div>
       </div>
     </form>

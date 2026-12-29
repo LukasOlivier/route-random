@@ -20,6 +20,7 @@ import {
   sanitizeRouteErrorKind,
   type GeneratedRouteResult,
 } from "../services/routeClient";
+import type { GeneratedRoute } from "@/types/route";
 import { isValidStartLocation } from "../utils/routeRequestValidation";
 
 function tryStartRouteGeneration(): boolean {
@@ -31,11 +32,12 @@ function tryStartRouteGeneration(): boolean {
 
 export function useRouteGeneration() {
   const t = useTranslations("RouteGenerationNotifications");
-  const { startLocation, setGeneratedRoute, setStartLocation } =
+  const { startLocation, setGeneratedRoute, showNewLoop, setStartLocation } =
     useLocationStore(
       useShallow((state) => ({
         startLocation: state.startLocation,
         setGeneratedRoute: state.setGeneratedRoute,
+        showNewLoop: state.showNewLoop,
         setStartLocation: state.setStartLocation,
       })),
     );
@@ -61,9 +63,12 @@ export function useRouteGeneration() {
     })),
   );
 
-  const applyRoute = (route: GeneratedRouteResult["route"]) => {
+  const applyRoute = (
+    route: GeneratedRouteResult["route"],
+    show: (route: GeneratedRoute) => void,
+  ) => {
     if (!route) return;
-    setGeneratedRoute({
+    show({
       coordinates: route.coordinates,
       distance: route.distance,
       elevationGain: route.elevationGain,
@@ -85,7 +90,11 @@ export function useRouteGeneration() {
     const messages = {
       serviceUnavailable: "routeServiceUnavailable",
       rateLimited: "routeRateLimited",
-      noRouteFound: "noRouteFound",
+      tooManyRequests: "tooManyRequests",
+      noRouteFound:
+        fallback === "failedRegenerate"
+          ? "noRouteThroughPoint"
+          : "noRouteFound",
       distanceTooLong: "routeDistanceTooLong",
       generic: fallback,
     } as const;
@@ -162,7 +171,7 @@ export function useRouteGeneration() {
       if (result.success && result.route) {
         const { startLocationAdjustmentMeters, distanceFallback } =
           result.route;
-        applyRoute(result.route);
+        applyRoute(result.route, showNewLoop);
 
         if (
           typeof startLocationAdjustmentMeters === "number" &&
@@ -195,11 +204,12 @@ export function useRouteGeneration() {
     }
   };
 
+  /** Resolves to false if the route could not be changed. */
   const regenerateRouteFromWaypoints = async (
     waypoints: [number, number][],
-  ) => {
+  ): Promise<boolean> => {
     if (!waypoints || waypoints.length < 2 || !tryStartRouteGeneration()) {
-      return;
+      return false;
     }
 
     try {
@@ -217,10 +227,12 @@ export function useRouteGeneration() {
 
       const result = await requestGeneratedRoute(requestBody);
 
-      applyRoute(result.route);
+      applyRoute(result.route, setGeneratedRoute);
+      return true;
     } catch (error) {
       console.error("Error regenerating route:", error);
       notifyError(error, "failedRegenerate");
+      return false;
     } finally {
       setIsGeneratingRoute(false);
     }

@@ -93,7 +93,9 @@
     "noRouteFound": "No se pudo generar una ruta para esta ubicación. Prueba con un punto de partida diferente.",
     "routeDistanceTooLong": "Esa ruta es demasiado larga. Por favor, elige una distancia más corta.",
     "failedGenerate": "Error al generar la ruta. Por favor, inténtalo de nuevo.",
-    "failedRegenerate": "Error al regenerar la ruta. Por favor, inténtalo de nuevo."
+    "failedRegenerate": "Error al regenerar la ruta. Por favor, inténtalo de nuevo.",
+    "tooManyRequests": "Has generado muchas rutas en poco tiempo. Espera unos minutos e inténtalo de nuevo.",
+    "noRouteThroughPoint": "No se pudo crear un buen circuito por ese punto, así que ha vuelto a su sitio. Prueba con otro lugar."
   },
   "Notifications": {
     "close": "Cerrar notificación"
@@ -167,5 +169,13 @@
     "back": "Volver",
     "send": "Enviar",
     "sending": "Enviando..."
+  },
+  "RouteActions": {
+    "tryAnother": "Otra ruta",
+    "saveFailed": "No se pudo guardar tu ruta, así que todavía no se puede compartir. Aun así, puedes descargarla en GPX o intentarlo de nuevo."
+  },
+  "SavedRoute": {
+    "notFound": "No se encontró esta ruta compartida. Puede que se haya eliminado o que el enlace esté incompleto.",
+    "loadFailed": "No se pudo cargar la ruta guardada. Comprueba tu conexión y recarga la página."
   }
 }

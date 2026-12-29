@@ -93,7 +93,9 @@
     "noRouteFound": "Für diesen Standort konnte keine Route generiert werden. Versuche einen anderen Startpunkt.",
     "routeDistanceTooLong": "Diese Route ist zu lang. Bitte wähle eine kürzere Distanz.",
     "failedGenerate": "Route konnte nicht generiert werden. Bitte versuche es erneut.",
-    "failedRegenerate": "Route konnte nicht neu generiert werden. Bitte versuche es erneut."
+    "failedRegenerate": "Route konnte nicht neu generiert werden. Bitte versuche es erneut.",
+    "tooManyRequests": "Du hast in kurzer Zeit viele Routen generiert. Warte ein paar Minuten und versuche es erneut.",
+    "noRouteThroughPoint": "Durch diesen Punkt ließ sich keine gute Runde legen, daher wurde er zurückgesetzt. Versuche eine andere Stelle."
   },
   "Notifications": {
     "close": "Benachrichtigung schließen"
@@ -167,5 +169,13 @@
     "back": "Zurück",
     "send": "Senden",
     "sending": "Wird gesendet..."
+  },
+  "RouteActions": {
+    "tryAnother": "Andere Route",
+    "saveFailed": "Deine Route konnte nicht gespeichert und daher noch nicht geteilt werden. Du kannst sie trotzdem als GPX herunterladen oder es erneut versuchen."
+  },
+  "SavedRoute": {
+    "notFound": "Diese geteilte Route wurde nicht gefunden. Vielleicht wurde sie entfernt oder der Link ist unvollständig.",
+    "loadFailed": "Die gespeicherte Route konnte nicht geladen werden. Prüfe deine Verbindung und lade die Seite neu."
   }
 }

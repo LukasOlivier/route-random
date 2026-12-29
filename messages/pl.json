@@ -93,7 +93,9 @@
     "noRouteFound": "Nie udało się wygenerować trasy dla tej lokalizacji. Spróbuj innego punktu startowego.",
     "routeDistanceTooLong": "Ta trasa jest za długa. Wybierz krótszy dystans.",
     "failedGenerate": "Nie udało się wygenerować trasy. Spróbuj ponownie.",
-    "failedRegenerate": "Nie udało się ponownie wygenerować trasy. Spróbuj ponownie."
+    "failedRegenerate": "Nie udało się ponownie wygenerować trasy. Spróbuj ponownie.",
+    "tooManyRequests": "Wygenerowano wiele tras w krótkim czasie. Odczekaj kilka minut i spróbuj ponownie.",
+    "noRouteThroughPoint": "Nie udało się utworzyć dobrej pętli przez ten punkt, więc wrócił on na swoje miejsce. Spróbuj innego miejsca."
   },
   "Notifications": {
     "close": "Zamknij powiadomienie"
@@ -167,5 +169,13 @@
     "back": "Wstecz",
     "send": "Wyślij",
     "sending": "Wysyłanie..."
+  },
+  "RouteActions": {
+    "tryAnother": "Inna trasa",
+    "saveFailed": "Nie udało się zapisać trasy, więc nie można jej jeszcze udostępnić. Nadal możesz pobrać ją jako GPX lub spróbować ponownie."
+  },
+  "SavedRoute": {
+    "notFound": "Nie znaleziono tej udostępnionej trasy. Mogła zostać usunięta lub link jest niekompletny.",
+    "loadFailed": "Nie udało się wczytać zapisanej trasy. Sprawdź połączenie i odśwież stronę."
   }
 }

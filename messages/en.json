@@ -93,7 +93,9 @@
     "noRouteFound": "Could not generate a route for this location. Try a different starting point.",
     "routeDistanceTooLong": "That route is too long. Please pick a shorter distance.",
     "failedGenerate": "Failed to generate route. Please try again.",
-    "failedRegenerate": "Failed to regenerate route. Please try again."
+    "failedRegenerate": "Failed to regenerate route. Please try again.",
+    "tooManyRequests": "You've generated a lot of routes in a short time. Please wait a few minutes and try again.",
+    "noRouteThroughPoint": "Could not make a good loop through that point, so it was moved back. Try a different spot."
   },
   "Notifications": {
     "close": "Close notification"
@@ -167,5 +169,13 @@
     "back": "Back",
     "send": "Send",
     "sending": "Sending..."
+  },
+  "RouteActions": {
+    "tryAnother": "Try another",
+    "saveFailed": "Your route could not be saved, so it can't be shared yet. You can still download it as GPX, or try again."
+  },
+  "SavedRoute": {
+    "notFound": "This shared route could not be found. It may have been removed, or the link may be incomplete.",
+    "loadFailed": "The saved route could not be loaded. Check your connection and reload the page."
   }
 }

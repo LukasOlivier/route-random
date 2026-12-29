@@ -5,10 +5,20 @@ import { getLogger } from "@/lib/logger";
 const logger = getLogger("api.routes");
 
 const MAX_SAVED_ROUTE_COORDINATES = 100_000;
+const MAX_ELEVATION_GAIN_METERS = 100_000;
+
+function isValidElevationGain(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    value >= 0 &&
+    value <= MAX_ELEVATION_GAIN_METERS
+  );
+}
 
 function isValidRoutePayload(value: unknown): value is {
   coordinates: [number, number, ...number[]][];
   distance: number;
+  elevationGain?: unknown;
 } {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
@@ -60,7 +70,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { coordinates, distance } = body;
+    const { coordinates, distance, elevationGain } = body;
     const savedCoordinates = toTwoDimensionalCoordinates(coordinates);
 
     logger.info(
@@ -71,6 +81,9 @@ export async function POST(request: NextRequest) {
     const id = await saveRoute({
       coordinates: savedCoordinates,
       distance,
+      elevationGain: isValidElevationGain(elevationGain)
+        ? elevationGain
+        : undefined,
     });
 
     logger.info({ id, distance }, "Route saved successfully");

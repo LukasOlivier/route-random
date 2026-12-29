@@ -53,6 +53,8 @@ test("tells rate-limited clients when to retry", () => {
   );
 
   assert.equal(upstream.headers["Retry-After"], "45");
+  assert.equal(upstream.body.errorCode, "route_rate_limited");
+  assert.equal(own.body.errorCode, "client_rate_limited");
   assert.equal(own.headers["Retry-After"], "30");
   assert.equal(own.headers["X-RateLimit-Limit"], "10");
 });

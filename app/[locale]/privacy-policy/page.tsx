@@ -77,9 +77,9 @@ export default async function PrivacyPolicyPage({
         <h2 className="mt-8 text-xl font-semibold">Saved routes</h2>
         <p className="mt-3 leading-7">
           When you accept a route, it is saved so that you can reopen and share
-          it. Route Random stores the route line, its distance, a random route
-          ID, and the time it was saved. No name, email, IP address, or other
-          identifier is stored with it.
+          it. Route Random stores the route line, its distance and elevation
+          gain, a random route ID, and the time it was saved. No name, email, IP
+          address, or other identifier is stored with it.
         </p>
         <p className="mt-3 leading-7">
           The start marker is not saved, but the route line usually begins at

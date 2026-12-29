@@ -63,25 +63,32 @@ const MapUpdater = ({
 
 function RouteFitter() {
   const map = useMap();
-  const { generatedRoute } = useLocationStore(
-    useShallow((state) => ({ generatedRoute: state.generatedRoute })),
+  const { generatedRoute, loopCount } = useLocationStore(
+    useShallow((state) => ({
+      generatedRoute: state.generatedRoute,
+      loopCount: state.loopCount,
+    })),
   );
-  const hasFittedRef = useRef(false);
+  // Adjusting a loop keeps the view; a different loop has to be fitted again.
+  const fittedLoopRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (generatedRoute?.coordinates?.length && !hasFittedRef.current) {
+    if (
+      generatedRoute?.coordinates?.length &&
+      fittedLoopRef.current !== loopCount
+    ) {
       const bounds = L.latLngBounds(
         generatedRoute.coordinates.map(
           ([lng, lat]) => [lat, lng] as LatLngTuple,
         ),
       );
       map.fitBounds(bounds, { padding: [50, 50], animate: true });
-      hasFittedRef.current = true;
+      fittedLoopRef.current = loopCount;
     }
     if (!generatedRoute) {
-      hasFittedRef.current = false;
+      fittedLoopRef.current = null;
     }
-  }, [map, generatedRoute]);
+  }, [map, generatedRoute, loopCount]);
 
   return null;
 }
@@ -113,6 +120,7 @@ const Map = () => {
     userLocation,
     generatedRoute,
     isRouteAccepted,
+    isSavingRoute,
     isTrackingLocation,
     updateWaypoint,
   } = useLocationStore(
@@ -122,6 +130,7 @@ const Map = () => {
       userLocation: state.userLocation,
       generatedRoute: state.generatedRoute,
       isRouteAccepted: state.isRouteAccepted,
+      isSavingRoute: state.isSavingRoute,
       isTrackingLocation: state.isTrackingLocation,
       updateWaypoint: state.updateWaypoint,
     })),
@@ -160,12 +169,16 @@ const Map = () => {
 
   const handleWaypointDrag = async (index: number, newPosition: L.LatLng) => {
     const newPos: [number, number] = [newPosition.lat, newPosition.lng];
+    if (!generatedRoute?.waypoints) return;
+
+    const previousPos = generatedRoute.waypoints[index];
+    const updatedWaypoints = [...generatedRoute.waypoints];
+    updatedWaypoints[index] = newPos;
     updateWaypoint(index, newPos);
 
-    if (generatedRoute?.waypoints) {
-      const updatedWaypoints = [...generatedRoute.waypoints];
-      updatedWaypoints[index] = newPos;
-      await regenerateRouteFromWaypoints(updatedWaypoints);
+    // Without a new route, the marker belongs back on the line.
+    if (!(await regenerateRouteFromWaypoints(updatedWaypoints))) {
+      updateWaypoint(index, previousPos);
     }
   };
 
@@ -236,7 +249,9 @@ const Map = () => {
               key={`waypoint-${index}`}
               position={waypoint}
               icon={createNumberedWaypointIcon(index + 2)}
-              draggable={!isRouteAccepted && !isGeneratingRoute}
+              draggable={
+                !isRouteAccepted && !isSavingRoute && !isGeneratingRoute
+              }
               eventHandlers={{
                 dragend: (e) => {
                   const marker = e.target;

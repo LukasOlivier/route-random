@@ -53,6 +53,13 @@ export default function ClientPageWrapper({
     }
   }, [routeId]);
 
+  const hasRoute = Boolean(generatedRoute);
+  const loopCount = useLocationStore((s) => s.loopCount);
+  useEffect(() => {
+    // Show the new route instead of leaving the mobile menu on top of it.
+    if (hasRoute) setIsSidebarOpen(false);
+  }, [hasRoute, loopCount]);
+
   const { isLoading: isLoadingRoute } = useRouteFromUrl();
 
   const toggleSidebar = () => {

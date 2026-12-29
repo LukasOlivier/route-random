@@ -27,12 +27,28 @@ export default function SidebarInteractive({
   }, []);
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    const target = e.target as Element;
+    // Dragging only closes the menu when there is nothing left to scroll up to,
+    // and not from inside a list (which may be rendered outside the menu).
+    if (
+      e.currentTarget.scrollTop > 0 ||
+      !e.currentTarget.contains(target) ||
+      target.closest('[role="listbox"]')
+    ) {
+      return;
+    }
     touchStartY.current = e.touches[0].clientY;
     setIsDragging(true);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (touchStartY.current === null) return;
+    if (e.currentTarget.scrollTop > 0) {
+      touchStartY.current = null;
+      setIsDragging(false);
+      setDragOffset(0);
+      return;
+    }
     const currentY = e.touches[0].clientY;
     const deltaY = currentY - touchStartY.current;
     setDragOffset(Math.max(0, deltaY));
@@ -74,7 +90,7 @@ export default function SidebarInteractive({
       }
       className={`primary-bg flex flex-col p-6 ${
         isMobile
-          ? `fixed left-0 right-0 bottom-0 z-10000 h-[75vh] overflow-y-auto rounded-t-2xl shadow-2xl ${!isOpen ? "pointer-events-none" : ""}`
+          ? `fixed left-0 right-0 bottom-0 z-10000 h-[75vh] overflow-y-auto overscroll-contain rounded-t-2xl shadow-2xl ${!isOpen ? "pointer-events-none" : ""}`
           : "h-screen w-3/12 overflow-y-auto"
       }`}
     >

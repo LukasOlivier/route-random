@@ -14,15 +14,20 @@ type LocationStore = {
   generatedRoute: GeneratedRoute | null;
   routeId: string | null;
   isRouteAccepted: boolean;
+  isSavingRoute: boolean;
+  /** Increases with every new loop, but not when a loop is adjusted. */
+  loopCount: number;
   isTrackingLocation: boolean;
   setStartLocation: (location: LatLngExpression | LatLngTuple | null) => void;
   setUserLocation: (location: LatLngTuple | null) => void;
   setTrackedUserLocation: (location: LatLngTuple | null) => void;
   setGeneratedRoute: (route: GeneratedRoute | null) => void;
+  showNewLoop: (route: GeneratedRoute) => void;
   setRouteId: (id: string | null) => void;
   updateWaypoint: (index: number, newPosition: [number, number]) => void;
   resetRoute: () => void;
-  acceptRoute: () => Promise<void>;
+  /** Saves the route. Resolves to false if that failed. */
+  acceptRoute: () => Promise<boolean>;
   setLocationTracking: (isTracking: boolean) => void;
   initializeFromStorage: () => void;
 };
@@ -106,6 +111,8 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
   generatedRoute: null,
   routeId: null,
   isRouteAccepted: false,
+  isSavingRoute: false,
+  loopCount: 0,
   isTrackingLocation: false,
   setStartLocation: (startLocation) => {
     set({ startLocation, isStartLocationFromStorage: false });
@@ -127,6 +134,8 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
     set({ userLocation });
   },
   setGeneratedRoute: (generatedRoute) => set({ generatedRoute }),
+  showNewLoop: (generatedRoute) =>
+    set((state) => ({ generatedRoute, loopCount: state.loopCount + 1 })),
   setRouteId: (routeId) => {
     set({ routeId });
     persistRouteIdToStorage(routeId);
@@ -137,9 +146,10 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
     persistRouteIdToStorage(null);
   },
   acceptRoute: async () => {
-    const { generatedRoute } = get();
+    const { generatedRoute, isSavingRoute, isRouteAccepted } = get();
 
-    if (!generatedRoute) return;
+    if (!generatedRoute || isSavingRoute || isRouteAccepted) return true;
+    set({ isSavingRoute: true });
 
     try {
       const routeToSave = {
@@ -164,8 +174,12 @@ export const useLocationStore = create<LocationStore>((set, get) => ({
       set({ routeId: data.id, isRouteAccepted: true });
       persistRouteIdToStorage(data.id);
       updateSearchParams((params) => params.set("route", data.id as string));
+      return true;
     } catch (error) {
       console.error("Failed to save route to database:", error);
+      return false;
+    } finally {
+      set({ isSavingRoute: false });
     }
   },
   setLocationTracking: (isTrackingLocation) => set({ isTrackingLocation }),

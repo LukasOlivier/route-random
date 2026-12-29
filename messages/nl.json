@@ -93,7 +93,9 @@
     "noRouteFound": "Kon geen route genereren voor deze locatie. Probeer een ander startpunt.",
     "routeDistanceTooLong": "Die route is te lang. Kies een kortere afstand.",
     "failedGenerate": "Route genereren mislukt. Probeer het opnieuw.",
-    "failedRegenerate": "Route opnieuw genereren mislukt. Probeer het opnieuw."
+    "failedRegenerate": "Route opnieuw genereren mislukt. Probeer het opnieuw.",
+    "tooManyRequests": "Je hebt in korte tijd veel routes gegenereerd. Wacht een paar minuten en probeer het opnieuw.",
+    "noRouteThroughPoint": "Er kon geen goede lus door dat punt worden gemaakt, dus het is teruggezet. Probeer een andere plek."
   },
   "Notifications": {
     "close": "Melding sluiten"
@@ -167,5 +169,13 @@
     "back": "Terug",
     "send": "Verzenden",
     "sending": "Verzenden..."
+  },
+  "RouteActions": {
+    "tryAnother": "Andere route",
+    "saveFailed": "Je route kon niet worden opgeslagen en kan dus nog niet worden gedeeld. Je kunt hem wel als GPX downloaden, of het opnieuw proberen."
+  },
+  "SavedRoute": {
+    "notFound": "Deze gedeelde route is niet gevonden. Misschien is ze verwijderd of is de link onvolledig.",
+    "loadFailed": "De opgeslagen route kon niet worden geladen. Controleer je verbinding en herlaad de pagina."
   }
 }

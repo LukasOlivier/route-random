@@ -4,6 +4,7 @@ import type { RouteGenerationRequestBody } from "../utils/routeRequestValidation
 const ROUTE_ERROR_KINDS = [
   "serviceUnavailable",
   "rateLimited",
+  "tooManyRequests",
   "noRouteFound",
   "distanceTooLong",
   "generic",
@@ -12,6 +13,7 @@ const ROUTE_ERROR_KINDS = [
 export type RouteErrorKind = (typeof ROUTE_ERROR_KINDS)[number];
 
 const ERROR_KIND_BY_CODE = new Map<unknown, RouteErrorKind>([
+  ["client_rate_limited", "tooManyRequests"],
   ["route_distance_too_long", "distanceTooLong"],
   ["route_not_found", "noRouteFound"],
   ["invalid_start_location", "noRouteFound"],
@@ -26,11 +28,13 @@ export function sanitizeRouteErrorKind(error: unknown): RouteErrorKind {
 async function getResponseErrorKind(
   response: Response,
 ): Promise<RouteErrorKind> {
-  if (response.status === 429) return "rateLimited";
   if (response.status >= 500) return "serviceUnavailable";
 
   const body = await response.json().catch(() => undefined);
-  return ERROR_KIND_BY_CODE.get(body?.errorCode) ?? "generic";
+  return (
+    ERROR_KIND_BY_CODE.get(body?.errorCode) ??
+    (response.status === 429 ? "rateLimited" : "generic")
+  );
 }
 
 export interface GeneratedRouteResult {

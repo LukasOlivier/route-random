@@ -5,15 +5,17 @@ import { useLocationStore } from "@/stores/store";
 
 export type FeedbackContext = "accept" | "no-fit" | "general";
 
-const RESETS_BEFORE_PROMPT = 3;
+const LOOPS_BEFORE_PROMPT = 3;
 
 /** Decides when to ask for feedback, and which kind of feedback to ask for. */
 export function useFeedbackPrompt() {
   const generatedRoute = useLocationStore((s) => s.generatedRoute);
   const isRouteAccepted = useLocationStore((s) => s.isRouteAccepted);
+  const loopCount = useLocationStore((s) => s.loopCount);
   const [isOpen, setIsOpen] = useState(false);
   const [context, setContext] = useState<FeedbackContext>("accept");
-  const resetCountRef = useRef(0);
+  // Number of loops that had been generated at the last accept or prompt.
+  const countedLoopsRef = useRef(loopCount);
 
   useEffect(() => {
     if (isRouteAccepted && generatedRoute) {
@@ -21,20 +23,17 @@ export function useFeedbackPrompt() {
         Math.random() < parseFloat(process.env.FEEDBACK_PROBABILITY || "0.5"),
       );
       setContext("accept");
-      resetCountRef.current = 0;
+      countedLoopsRef.current = loopCount;
     }
-  }, [isRouteAccepted, generatedRoute]);
+  }, [isRouteAccepted, generatedRoute, loopCount]);
 
   useEffect(() => {
-    if (generatedRoute || isRouteAccepted) return;
-
-    resetCountRef.current += 1;
-    if (resetCountRef.current >= RESETS_BEFORE_PROMPT) {
-      resetCountRef.current = 0;
+    if (loopCount - countedLoopsRef.current >= LOOPS_BEFORE_PROMPT) {
+      countedLoopsRef.current = loopCount;
       setIsOpen(true);
       setContext("no-fit");
     }
-  }, [generatedRoute, isRouteAccepted]);
+  }, [loopCount]);
 
   const openGeneral = () => {
     setContext("general");

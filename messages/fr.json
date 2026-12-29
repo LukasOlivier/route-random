@@ -93,7 +93,9 @@
     "noRouteFound": "Impossible de générer un itinéraire pour cet emplacement. Essayez un autre point de départ.",
     "routeDistanceTooLong": "Cet itinéraire est trop long. Veuillez choisir une distance plus courte.",
     "failedGenerate": "Échec de la génération de l'itinéraire. Veuillez réessayer.",
-    "failedRegenerate": "Échec de la régénération de l'itinéraire. Veuillez réessayer."
+    "failedRegenerate": "Échec de la régénération de l'itinéraire. Veuillez réessayer.",
+    "tooManyRequests": "Vous avez généré beaucoup d'itinéraires en peu de temps. Patientez quelques minutes, puis réessayez.",
+    "noRouteThroughPoint": "Impossible de créer une bonne boucle passant par ce point ; il a été remis à sa place. Essayez un autre endroit."
   },
   "Notifications": {
     "close": "Fermer la notification"
@@ -167,5 +169,13 @@
     "back": "Retour",
     "send": "Envoyer",
     "sending": "Envoi en cours..."
+  },
+  "RouteActions": {
+    "tryAnother": "Autre itinéraire",
+    "saveFailed": "Votre itinéraire n'a pas pu être enregistré et ne peut donc pas encore être partagé. Vous pouvez tout de même le télécharger en GPX ou réessayer."
+  },
+  "SavedRoute": {
+    "notFound": "Cet itinéraire partagé est introuvable. Il a peut-être été supprimé ou le lien est incomplet.",
+    "loadFailed": "L'itinéraire enregistré n'a pas pu être chargé. Vérifiez votre connexion et rechargez la page."
   }
 }

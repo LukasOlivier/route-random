@@ -77,7 +77,7 @@ export function describeGenerationError(error: unknown): ErrorResponse {
     return {
       status: 429,
       body: {
-        errorCode: "route_rate_limited",
+        errorCode: "client_rate_limited",
         error: "Too many route generation attempts. Please try again later.",
       },
       headers: {
