@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { after } from "next/server";
 import { saveRoute } from "@/lib/db";
-import { notifyDiscord } from "@/app/utils/discordNotifications";
 import { getLogger } from "@/lib/logger";
 
 const logger = getLogger("api.routes");
@@ -84,12 +82,6 @@ export async function POST(request: NextRequest) {
 
     logger.error({ error: errorMessage }, "Error saving route");
 
-    after(() =>
-      notifyDiscord({
-        event: "route_generation_failed",
-        errorMessage,
-      }),
-    );
     return NextResponse.json(
       { error: "Failed to save route" },
       { status: 500 },

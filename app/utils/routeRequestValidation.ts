@@ -24,6 +24,21 @@ export type RouteRequest =
     }
   | { kind: "waypoints"; waypoints: LonLat[]; pace: Pace };
 
+/** The parts of a request that may be stored: never where the route is. */
+export function withoutLocation(request: RouteRequest) {
+  return request.kind === "waypoints"
+    ? {
+        regenerate: true,
+        waypointCount: request.waypoints.length,
+        pace: request.pace,
+      }
+    : {
+        distance: request.distanceKm,
+        pattern: request.pattern,
+        pace: request.pace,
+      };
+}
+
 export function isValidStartLocation(
   value: unknown,
 ): value is RouteStartLocation {

@@ -25,7 +25,6 @@ export async function POST(request: NextRequest) {
       additionalFeedback,
       isNoFitFlow,
       isGeneralFeedback,
-      currentUrl,
     } = body;
 
     if (!reaction || !["like", "neutral", "dislike"].includes(reaction)) {
@@ -86,10 +85,6 @@ export async function POST(request: NextRequest) {
       description =
         `**Context: general app feedback** — the user shared feedback about the app overall.` +
         (description ? `\n\n${description}` : "");
-    }
-
-    if (currentUrl) {
-      description += `\n\nPage URL: ${currentUrl}`;
     }
 
     const embeds = [

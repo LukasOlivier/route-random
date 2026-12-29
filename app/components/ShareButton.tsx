@@ -60,7 +60,7 @@ function ShareButtonContent() {
       title={t("ariaLabel")}
       showTextOnDesktop={true}
       umamiEvent="Share route"
-      umamiEventData={{ source: "floating-actions", route_id: String(routeId) }}
+      umamiEventData={{ source: "floating-actions" }}
     >
       <Share2 size={20} />
       <span className="hidden lg:inline">{t("shareRoute")}</span>

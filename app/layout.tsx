@@ -171,14 +171,8 @@ export default async function RootLayout({
           src="https://umami.lukasolivier.be/script.js"
           strategy="afterInteractive"
           data-website-id="a0e3a80f-8804-4070-a7b5-46b223dfa8dc"
-        />
-        <Script
-          src="https://umami.lukasolivier.be/recorder.js"
-          strategy="afterInteractive"
-          data-website-id="a0e3a80f-8804-4070-a7b5-46b223dfa8dc"
-          data-sample-rate="0.15"
-          data-mask-level="moderate"
-          data-max-duration="300000"
+          // The query string holds the start location and the saved route's ID.
+          data-exclude-search="true"
         />
         <NextIntlClientProvider>
           {children}

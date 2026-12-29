@@ -4,6 +4,7 @@ import {
   getRouteRequestValidationError,
   isValidStartLocation,
   parseRouteRequest,
+  withoutLocation,
 } from "../app/utils/routeRequestValidation.ts";
 
 test("validates starting points as latitude/longitude", () => {
@@ -103,4 +104,24 @@ test("passes on a recognized pace and rejects others", () => {
     assert.equal(parseRouteRequest(body).request.pace, "walking");
     assert.match(parseRouteRequest({ ...body, pace: "flying" }).error, /pace/i);
   }
+});
+
+test("leaves every location out of what is stored about a request", () => {
+  const stored = (body) => withoutLocation(parseRouteRequest(body).request);
+
+  assert.deepEqual(stored({ startLocation: [40.7, -74], distance: 5 }), {
+    distance: 5,
+    pattern: "all",
+    pace: "walking",
+  });
+  assert.deepEqual(
+    stored({
+      regenerate: true,
+      waypoints: [
+        [-74, 40.7],
+        [-74.1, 40.7],
+      ],
+    }),
+    { regenerate: true, waypointCount: 2, pace: "walking" },
+  );
 });

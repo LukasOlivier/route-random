@@ -25,11 +25,21 @@ export class RouteServiceError extends Error {
   }
 }
 
+/** ORS quotes coordinates in its errors, and those messages are stored and logged. */
+function redactCoordinates(text: string): string {
+  return text.replace(
+    /-?\d+\.\d[\dE-]*[\s,]+-?\d+\.\d[\dE-]*/gi,
+    "[coordinates]",
+  );
+}
+
 export function classifyOrsError(
   status: number,
-  errorText: string,
+  responseText: string,
   retryAfter?: string | null,
 ): RouteServiceError {
+  const errorText = redactCoordinates(responseText);
+
   if (status === 429) {
     return new RouteServiceError(
       `ORS rate limit reached: ${errorText}`,

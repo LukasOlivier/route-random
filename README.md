@@ -113,7 +113,7 @@ ROUTE_GENERATION_RATE_LIMIT_WINDOW_MS=300000
 # Optional: Umami Analytics
 NEXT_PUBLIC_UMAMI_WEBSITE_ID=your_umami_website_id
 
-# Optional: Discord Notifications
+# Optional: Send user feedback to Discord
 DISCORD_WEBHOOK_URL=your_discord_webhook_url
 ```
 
@@ -207,7 +207,7 @@ route-random/
 - Structured logging with Pino for production debugging
 - Graceful error recovery with user-friendly error messages
 - Environment validation at startup (Zod)
-- Discord webhook notifications for route generation failures
+- User feedback delivered through a Discord webhook
 
 ## 🌍 Powered By
 

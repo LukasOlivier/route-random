@@ -7,7 +7,6 @@ import {
   RouteGenerationError,
 } from "@/app/services/orsService";
 import type { RouteResponse, RouteType } from "@/app/services/orsTypes";
-import { notifyDiscord } from "@/app/utils/discordNotifications";
 import { checkRouteGenerationRateLimit } from "@/app/utils/rateLimit";
 import { RateLimitExceededError } from "@/app/utils/rateLimitErrors";
 import { RequestDeduplicator } from "@/app/utils/requestDeduplicator";
@@ -19,6 +18,7 @@ import type { RoutePattern } from "@/app/utils/routePatterns";
 import { distanceBetweenLonLat, type LonLat } from "@/app/utils/routeQuality";
 import {
   parseRouteRequest,
+  withoutLocation,
   type RouteRequest,
 } from "@/app/utils/routeRequestValidation";
 import { saveRouteGenerationRun } from "@/lib/db";
@@ -83,29 +83,8 @@ function saveRun(routeType: RouteType, payload: Record<string, unknown>) {
   );
 }
 
-function reportFailure(
-  requestBody: unknown,
-  statusCode: number,
-  errorMessage: string,
-) {
-  after(() =>
-    notifyDiscord({
-      event: "route_generation_failed",
-      errorMessage,
-      statusCode,
-      requestBody,
-    }),
-  );
-}
-
 function toJsonResponse({ status, body, headers }: ErrorResponse) {
   return NextResponse.json(body, { status, headers });
-}
-
-/** Responds to a request that is rejected before any route is generated. */
-function reject(requestBody: unknown, response: ErrorResponse) {
-  reportFailure(requestBody, response.status, response.body.error);
-  return toJsonResponse(response);
 }
 
 function buildSuccessBody(request: RouteRequest, route: RouteResponse) {
@@ -140,7 +119,7 @@ export async function POST(httpRequest: NextRequest) {
   try {
     requestBody = JSON.parse(rawBody || "{}");
   } catch {
-    return reject(rawBody, {
+    return toJsonResponse({
       status: 400,
       body: { error: "Invalid JSON body" },
     });
@@ -148,7 +127,7 @@ export async function POST(httpRequest: NextRequest) {
 
   const parsed = parseRouteRequest(requestBody);
   if ("error" in parsed) {
-    return reject(requestBody, {
+    return toJsonResponse({
       status: 400,
       body: { errorCode: "invalid_route_request", error: parsed.error },
     });
@@ -159,7 +138,7 @@ export async function POST(httpRequest: NextRequest) {
     request.kind === "loop" &&
     isRequestedRoundTripDistanceTooLong(request.distanceKm)
   ) {
-    return reject(requestBody, {
+    return toJsonResponse({
       status: 400,
       body: {
         errorCode: "route_distance_too_long",
@@ -170,7 +149,8 @@ export async function POST(httpRequest: NextRequest) {
 
   const apiKey = process.env.ORS_API_KEY;
   if (!apiKey) {
-    return reject(requestBody, {
+    logger.error("ORS API key not configured");
+    return toJsonResponse({
       status: 500,
       body: { error: "ORS API key not configured" },
     });
@@ -194,7 +174,7 @@ export async function POST(httpRequest: NextRequest) {
       const generated = await generateRoute(request, routeType, apiKey);
       saveRun(routeType, {
         status: "success",
-        requestBody,
+        requestBody: withoutLocation(request),
         route: {
           distance: generated.distance,
           elevationGain: generated.elevationGain,
@@ -219,13 +199,12 @@ export async function POST(httpRequest: NextRequest) {
       logger.info("Route generation skipped: invalid start location");
     } else {
       logger.error({ err: error }, "Error generating route");
-      reportFailure(requestBody, response.status, errorMessage);
     }
 
     saveRun(routeType, {
       status: isInvalidStart ? "expected-failure" : "failed",
       ...(isInvalidStart ? { failureCategory: "invalid-start-location" } : {}),
-      requestBody,
+      requestBody: withoutLocation(request),
       errorMessage,
       generationSummary:
         error instanceof RouteGenerationError ? error.summary : undefined,

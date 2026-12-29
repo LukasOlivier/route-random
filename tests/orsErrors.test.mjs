@@ -82,3 +82,16 @@ test("does not classify unrelated client errors as transient", () => {
   assert.equal(error.kind, "invalid-request");
   assert.equal(isTransientOrsStatus(400), false);
 });
+
+test("keeps coordinates out of error messages", () => {
+  for (const text of [
+    unroutablePoint(0),
+    "Cannot find point 0: 53.956,2.911",
+    "No route between points 1 (-4.35 50.85) and 2 (1.0E-4 -50.86).",
+  ]) {
+    const { message } = classifyOrsError(404, text);
+
+    assert.match(message, /\[coordinates\]/);
+    assert.doesNotMatch(message, /50\.8|53\.9|2\.911|4\.35|1\.0E/);
+  }
+});

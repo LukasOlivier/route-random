@@ -192,8 +192,6 @@ export default function FeedbackWidget({
       additionalFeedback,
       isNoFitFlow,
       isGeneralFeedback,
-      currentUrl:
-        typeof window !== "undefined" ? window.location.href : undefined,
     });
     setIsSubmitting(false);
     setTimeout(onClose, 500);

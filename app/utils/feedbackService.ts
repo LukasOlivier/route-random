@@ -8,7 +8,6 @@ interface FeedbackData {
   additionalFeedback?: string;
   isNoFitFlow?: boolean;
   isGeneralFeedback?: boolean;
-  currentUrl?: string;
 }
 
 export async function sendFeedbackToDiscord({
@@ -19,7 +18,6 @@ export async function sendFeedbackToDiscord({
   additionalFeedback,
   isNoFitFlow,
   isGeneralFeedback,
-  currentUrl,
 }: FeedbackData): Promise<void> {
   try {
     const response = await fetch("/api/feedback", {
@@ -33,7 +31,6 @@ export async function sendFeedbackToDiscord({
         additionalFeedback,
         isNoFitFlow,
         isGeneralFeedback,
-        currentUrl,
       }),
     });
 
